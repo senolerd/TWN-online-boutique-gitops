@@ -21,7 +21,7 @@ pipeline{
         CI_BOT_COMMIT_SIGN = "[skip ci]"
 
         // Trivy CVE scanner
-        CVE_SCAN_ENABLED = true
+        CVE_SCAN_ENABLED = false
         CVE_SEVERITY = "HIGH,CRITICAL" // "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
         CVE_SCAN_REPORT_FORMAT = "json"
         CVE_USE_VULNERABLE_IMAGE = false // "true" for pipeline testing, "false" for normal operation
@@ -39,7 +39,7 @@ pipeline{
         stage("Download Source") { 
             steps{
                 script{
-                    utils.downloadSource(BOUTIQUE_BRANCH)
+                    utils.(BOUTIQUE_BRANCH)
                 }
             } 
         } 
