@@ -35,6 +35,12 @@ def buildImages(){
             // small fixes per service
             _minorPatches(service.key)
 
+
+// mkdir -p ~/.config/containers
+// echo 'unqualified-search-registries = ["docker.io"]' >> ~/.config/containers/registries.conf
+// [1/2] STEP 1/9: FROM --platform=linux/amd64 eclipse-temurin:25.0.4_7-jdk-noble@sha256:534968c051301957beae735e7ba1db54d99ddecf08746d3b9d4f318cc132dbc3 AS builder
+// Error: creating build container: short-name "eclipse-temurin@sha256:534968c051301957beae735e7ba1db54d99ddecf08746d3b9d4f318cc132dbc3" did not resolve to an alias and no unqualified-search registries are defined in "/etc/containers/registries.conf"
+
             // comment out party ruiner arg
             sh  """
                     sed -i 's/^ARG BUILDPLATFORM.*/# &/' Dockerfile
@@ -385,10 +391,9 @@ def updateGithubHelmChart(){
         git add .
         git commit -m "Helm chart update for ${env.APP_VERSION} ${CI_BOT_COMMIT_SIGN}"
     """
-    sshagent(credentials: [ env.CI_BOT_GITHUB_CRED ], executable: '') {
+    withCredentials([gitUsernamePassword(credentialsId: 'github-pat', gitToolName: 'Default')]) {
         sh 'git push origin HEAD:main'
     }
-
 }
 
 return this

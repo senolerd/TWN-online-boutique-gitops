@@ -15,7 +15,7 @@ pipeline{
         K8S_GATEWAY = "public-gw"
 
         // Jenkins server's GitHub bot identity for helm chart version bump Up
-        CI_BOT_GITHUB_CRED = 'boutique_git_devops_bot' // GitHub repo scoped SSH key
+        CI_BOT_GITHUB_CRED = 'git-pat-twn-online-boutique-gitops' // Username/Password kind of credential w/ GitHub' Username/PAT 
         CI_BOT_USERNAME = "Alfred Pennyworth"
         CI_BOT_EMAIL = "alfred_pennyworth@wayneenterprises.com"
         CI_BOT_COMMIT_SIGN = "[skip ci]"
