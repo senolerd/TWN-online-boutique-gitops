@@ -122,10 +122,17 @@ Image tags follow `<boutique-branch>-<short-sha>-b<build-number>` (e.g. `release
     -p 8080:8080 \
     docker.io/jenkins/jenkins:2.568.3-lts
   ```
-
   Run this directly as the user whose rootless Podman session you want Jenkins talking to — not via `sudo` or as root — since `$(id -u)` resolves to whoever evaluates the command, and `/run/user/0/podman/podman.sock` won't exist for root's session.
 
-## CD pipeline (ArgoCD)
+  *** Original untouched project APIs Dockerfile's base image repos (FROM) doesn't have registry part. Project developers assume Docker container engineer is being used which doesn't need registry address for repo. Podman engineer needs to know what registries should be looked when a repository doesn't have registry part. With this echo on Podman host (not in the container) let to look docker.io while searching images (in this case base images of the APIs):
+  ```
+  echo 'unqualified-search-registries = ["docker.io"]' >> ~/.config/containers/registries.conf
+  ```
+
+
+<!-- // mkdir -p ~/.config/containers
+// echo 'unqualified-search-registries = ["docker.io"]' >> ~/.config/containers/registries.conf
+## CD pipeline (ArgoCD) -->
 
 CD follows the **app-of-apps** pattern, with sync waves controlling order:
 

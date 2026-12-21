@@ -31,16 +31,8 @@ platform:
 
 clean:
 	terraform -chdir=$(TARGET)/20-platform destroy -auto-approve
-	git add .
-	git commit -m "Deployment removed. ArgoCD apps are cleared. [skip ci]"
-	git pull --rebase
-	git push origin main
-
 	terraform -chdir=$(TARGET)/10-bootstrap-argocd destroy -auto-approve
 	terraform -chdir=$(TARGET)/00-infra destroy -auto-approve; \
-	if [ $$? != 0 ] ; then \
-		echo "If the VPC couldn't deleted, check out Endpoints and Security Groups. Delete manually if there is any tagged for cluster"; \
-	fi 
 
 argo-password:
 	@kubectl -n argocd get secret argocd-initial-admin-secret \
@@ -49,5 +41,3 @@ argo-password:
 grafana-password:
 	@kubectl get secret -n monitoring -l app.kubernetes.io/name=grafana \
 	-o jsonpath="{.items[0].data.admin-password}" | base64 --decode ; echo
-
-# ToDo: httpRoute hostnames can be echo-ed for convince

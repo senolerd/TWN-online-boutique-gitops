@@ -1,4 +1,3 @@
-
 services = [
     adservice:[repo: "adservice", srcDir: "adservice", port: 9555, rep: 1],
     cartservice:[repo: "cartservice", srcDir: "cartservice/src", port: 7070, rep: 1],
@@ -32,14 +31,8 @@ def buildImages(){
 
         dir("${WORKSPACE}/microservices-demo/src/$service.value.srcDir"){
 
-            // small fixes per service
+            // small fixes per APIs if needed
             _minorPatches(service.key)
-
-
-// mkdir -p ~/.config/containers
-// echo 'unqualified-search-registries = ["docker.io"]' >> ~/.config/containers/registries.conf
-// [1/2] STEP 1/9: FROM --platform=linux/amd64 eclipse-temurin:25.0.4_7-jdk-noble@sha256:534968c051301957beae735e7ba1db54d99ddecf08746d3b9d4f318cc132dbc3 AS builder
-// Error: creating build container: short-name "eclipse-temurin@sha256:534968c051301957beae735e7ba1db54d99ddecf08746d3b9d4f318cc132dbc3" did not resolve to an alias and no unqualified-search registries are defined in "/etc/containers/registries.conf"
 
             // comment out party ruiner arg
             sh  """
@@ -52,7 +45,6 @@ def buildImages(){
 }
 
 def _minorPatches(service){
-  
   // shoppingasistanceservice is missin "asyncio", adding to requirements.txt
   if ( service == "shoppingassistantservice" ) {
     sh 'echo aiohttp >> requirements.txt'
@@ -120,9 +112,6 @@ def helmChartCreate(){
         _addRedis()
     }
 }
-
-
-
 
 def _addServiceVarToValuesYaml(Map service){
     // Modifying values.yaml
@@ -258,7 +247,6 @@ def _addTargetGroupConfig(){
     """.stripIndent()
 }
 
-
 def _addHttpRoute(){
     sh """
     cat <<- EOF >> templates/httproute.yaml
@@ -290,7 +278,6 @@ def _addHttpRoute(){
     EOF
     """.stripIndent()
 }
-
 
 def _addRedis(){
 
@@ -357,7 +344,6 @@ def cveScan(){
         archiveArtifacts artifacts: reportFile, allowEmptyArchive: true
     }
 
-
     def failed_scan_list = []
 
     for (service in services.entrySet()){
@@ -371,7 +357,7 @@ def cveScan(){
         error("Pipeline is stopped because of failed CVE scan${failed_scan_list.size() > 1 ? 's.':'.'}")
     }
 
-    if (failed_scan_list.size() > 0) {
+    if ( env.CVE_USE_VULNERABLE_IMAGE.toBoolean()) {
         echo """
             ******************************************************************
             *                                                                *
@@ -381,7 +367,6 @@ def cveScan(){
             ******************************************************************
         """
     }
-
 }
 
 def updateGithubHelmChart(){
@@ -391,8 +376,8 @@ def updateGithubHelmChart(){
         git add .
         git commit -m "Helm chart update for ${env.APP_VERSION} ${CI_BOT_COMMIT_SIGN}"
     """
-    withCredentials([gitUsernamePassword(credentialsId: 'github-pat', gitToolName: 'Default')]) {
-        sh 'git push origin HEAD:main'
+    withCredentials([gitUsernamePassword(credentialsId: CI_BOT_GITHUB_CRED, gitToolName: 'Default')]) {
+        sh "git push origin HEAD:${env.GIT_BRANCH.replace("origin/","")}"
     }
 }
 
