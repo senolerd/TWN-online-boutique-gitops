@@ -84,17 +84,13 @@ def pushImages(){
 
 def helmChartCreate(){
 
-    def isChartExist = sh(script: "stat ${BOUTIQUE_HELM_CHART_NAME} > /dev/null 2>&1", returnStatus: true)
-
     echo 'CREATING HELM CHART'
     sh "rm -rf  ${BOUTIQUE_HELM_CHART_NAME}"
     sh "helm create ${BOUTIQUE_HELM_CHART_NAME}"
+
     // Cleaning the new chart
     dir(env.BOUTIQUE_HELM_CHART_NAME) {
-        sh """
-            rm -rf templates/*
-            echo "" > values.yaml
-        """
+
         // Create new Chart.yaml
         _createHelmChartYaml(env.APP_VERSION)
         
@@ -115,209 +111,233 @@ def helmChartCreate(){
 
 def _addServiceVarToValuesYaml(Map service){
     // Modifying values.yaml
-    sh """
-        cat <<- EOF >> values.yaml
-        # ${service.repo} variables
-        ${service.repo}:
-            name: ${service.repo}
-            port: ${service.port}
-            imguri: ${service.imguri}
-            replica: ${service.rep}
 
-        EOF
-    """.stripIndent()
+  dir(env.BOUTIQUE_HELM_CHART_NAME) {
+    writeFile(
+      file: 'values.yaml', 
+      text: """\
+          # ${service.repo} variables
+          ${service.repo}:
+              name: ${service.repo}
+              port: ${service.port}
+              imguri: ${service.imguri}
+              replica: ${service.rep}
+          """.stripIndent(), 
+      encoding: 'UTF-8'
+    )
+  }
 }
 
 def _addDeploymentAndServiceTemplate(Map service){
     // Creating microservice deployment and service manifest templates
-    sh """
-        cat <<- EOF >> templates/${service.repo}.yaml
-        apiVersion: apps/v1
-        kind: Deployment
-        metadata:
-          name: "${service.repo}-deployment"
-          labels:
-            app: "${service.repo}"
-        spec:
-          replicas: {{ .Values.${service.repo}.replica }}
-          selector:
-            matchLabels:
-              app: "${service.repo}"
-          template:
+    dir(env.BOUTIQUE_HELM_CHART_NAME) {
+    writeFile(
+      file: "templates/${service.repo}.yaml", 
+      text: """\
+            apiVersion: apps/v1
+            kind: Deployment
             metadata:
-              labels:
+                name: "${service.repo}-deployment"
+            labels:
                 app: "${service.repo}"
             spec:
-              containers:
-              - name: "${service.repo}"
-                image: "{{ .Values.${service.repo}.imguri }}"
+                replicas: {{ .Values.${service.repo}.replica }}
+                selector:
+                    matchLabels:
+                    app: "${service.repo}"
+            template:
+                metadata:
+                labels:
+                    app: "${service.repo}"
+                spec:
+                    containers:
+                    - name: "${service.repo}"
+                      image: "{{ .Values.${service.repo}.imguri }}"
+                      ports:
+                      - containerPort: {{ .Values.${service.repo}.port }}
+                      env:
+                      - name: PORT
+                        value: "{{ .Values.${service.repo}.port }}"
+                      - name: AD_SERVICE_ADDR
+                        value: "{{ .Values.adservice.name }}:{{ .Values.adservice.port }}"
+                      - name: CART_SERVICE_ADDR
+                        value: "{{ .Values.cartservice.name }}:{{ .Values.cartservice.port }}"
+                      - name: CHECKOUT_SERVICE_ADDR
+                        value: "{{ .Values.checkoutservice.name }}:{{ .Values.checkoutservice.port }}"
+                      - name: CURRENCY_SERVICE_ADDR
+                        value: "{{ .Values.currencyservice.name }}:{{ .Values.currencyservice.port }}"
+                      - name: EMAIL_SERVICE_ADDR
+                        value: "{{ .Values.emailservice.name }}:{{ .Values.emailservice.port }}"
+                      - name: FRONTEND_SERVICE_ADDR
+                        value: "{{ .Values.frontend.name }}:{{ .Values.frontend.port }}"
+                      - name: PAYMENT_SERVICE_ADDR
+                        value: "{{ .Values.paymentservice.name }}:{{ .Values.paymentservice.port }}"
+                      - name: PRODUCT_CATALOG_SERVICE_ADDR
+                        value: "{{ .Values.productcatalogservice.name }}:{{ .Values.productcatalogservice.port }}" 
+                      - name: RECOMMENDATION_SERVICE_ADDR
+                        value: "{{ .Values.recommendationservice.name }}:{{ .Values.recommendationservice.port }}" 
+                      - name: SHIPPING_SERVICE_ADDR
+                        value: "{{ .Values.shippingservice.name }}:{{ .Values.shippingservice.port }}" 
+                      - name: SHOPPING_ASSISTANT_SERVICE_ADDR
+                        value: "null"                        
+                      - name: REDIS_ADDR
+                        value: "redis-cart:6379"
+                      - name: ENV_PLATFORM
+                        value: "aws"
+                      - name: ENABLE_SHOPPING_ASSISTANT
+                        value: "false"
+                      - name: DISABLE_PROFILER
+                        value: "1"
+                      - name: DISABLE_TRACING
+                        value: "1"
+                      - name: DISABLE_DEBUGGER
+                        value: "1"
+                      - name: REGION
+                        value: "us-east-1"
+                      - name: PROJECT_ID
+                        value: "hello1"
+                      - name: GCP_PROJECT
+                        value: "hello2"
+                      - name: GOOGLE_CLOUD_PROJECT
+                        value: "hello3"
+            ---
+            apiVersion: v1
+            kind: Service
+            metadata:
+                name: "${service.repo}"
+            spec:
+                selector:
+                    app: "${service.repo}"
                 ports:
-                - containerPort: {{ .Values.${service.repo}.port }}
-                env:
-                - name: PORT
-                  value: "{{ .Values.${service.repo}.port }}"
-                - name: AD_SERVICE_ADDR
-                  value: "{{ .Values.adservice.name }}:{{ .Values.adservice.port }}"
-                - name: CART_SERVICE_ADDR
-                  value: "{{ .Values.cartservice.name }}:{{ .Values.cartservice.port }}"
-                - name: CHECKOUT_SERVICE_ADDR
-                  value: "{{ .Values.checkoutservice.name }}:{{ .Values.checkoutservice.port }}"
-                - name: CURRENCY_SERVICE_ADDR
-                  value: "{{ .Values.currencyservice.name }}:{{ .Values.currencyservice.port }}"
-                - name: EMAIL_SERVICE_ADDR
-                  value: "{{ .Values.emailservice.name }}:{{ .Values.emailservice.port }}"
-                - name: FRONTEND_SERVICE_ADDR
-                  value: "{{ .Values.frontend.name }}:{{ .Values.frontend.port }}"
-                - name: PAYMENT_SERVICE_ADDR
-                  value: "{{ .Values.paymentservice.name }}:{{ .Values.paymentservice.port }}"
-                - name: PRODUCT_CATALOG_SERVICE_ADDR
-                  value: "{{ .Values.productcatalogservice.name }}:{{ .Values.productcatalogservice.port }}" 
-                - name: RECOMMENDATION_SERVICE_ADDR
-                  value: "{{ .Values.recommendationservice.name }}:{{ .Values.recommendationservice.port }}" 
-                - name: SHIPPING_SERVICE_ADDR
-                  value: "{{ .Values.shippingservice.name }}:{{ .Values.shippingservice.port }}" 
-                - name: SHOPPING_ASSISTANT_SERVICE_ADDR
-                  value: "null"                        
-                - name: REDIS_ADDR
-                  value: "redis-cart:6379"
-                - name: ENV_PLATFORM
-                  value: "aws"
-                - name: ENABLE_SHOPPING_ASSISTANT
-                  value: "false"
-                - name: DISABLE_PROFILER
-                  value: "1"
-                - name: DISABLE_TRACING
-                  value: "1"
-                - name: DISABLE_DEBUGGER
-                  value: "1"
-                - name: REGION
-                  value: "us-east-1"
-                - name: PROJECT_ID
-                  value: "hello1"
-                - name: GCP_PROJECT
-                  value: "hello2"
-                - name: GOOGLE_CLOUD_PROJECT
-                  value: "hello3"
-        ---
-        apiVersion: v1
-        kind: Service
-        metadata:
-          name: "${service.repo}"
-        spec:
-          selector:
-            app: "${service.repo}"
-          ports:
-          - protocol: TCP
-            port: {{ .Values.${service.repo}.port }}
-            targetPort: {{ .Values.${service.repo}.port }}
-        EOF
-    """.stripIndent()
+                - protocol: TCP
+                  port: {{ .Values.${service.repo}.port }}
+                  targetPort: {{ .Values.${service.repo}.port }}
+            """.stripIndent(), 
+      encoding: 'UTF-8'
+    )
+  }
 }
 
 def _createHelmChartYaml(appver){
-    sh """
-        cat <<- EOF > Chart.yaml
-        apiVersion: v2
-        name: boutique-helm
-        description: A Helm chart for Kubernetes
-        type: application
-        version: "${env.BOUTIQUE_HELM_CHART_VER}+${env.APP_VERSION}"
-        appVersion: "${env.APP_VERSION}"
-        EOF
-    """.stripIndent()
+    dir(env.BOUTIQUE_HELM_CHART_NAME) {
+        writeFile(
+            file: 'Chart.yaml', 
+            text: """\
+                apiVersion: v2
+                name: boutique-helm
+                description: A Helm chart for Online Boutique Application
+                type: application
+                version: "${env.BOUTIQUE_HELM_CHART_VER}+${env.APP_VERSION}"
+                appVersion: "${env.APP_VERSION}"
+                """.stripIndent(), 
+            encoding: 'UTF-8'
+        )
+    }
 }
 
 def _addTargetGroupConfig(){
-    sh """
-    cat <<- EOF >> templates/targetGroupConfig.yaml
-    apiVersion: "gateway.k8s.aws/v1beta1"
-    kind: TargetGroupConfiguration
-    metadata:
-        name: "frontend-tgc"
-        annotations: 
-            "argocd.argoproj.io/sync-wave": "10" 
-    spec:
-        targetReference:
-            name: "frontend"
-        defaultConfiguration:
-            targetType: "ip"     
-            healthCheckConfig:
-                healthCheckPath: "/_healthz" 
-    EOF
-    """.stripIndent()
+    dir(env.BOUTIQUE_HELM_CHART_NAME) {
+        writeFile(
+            file: 'templates/targetGroupConfig.yaml', 
+            text: """\
+                apiVersion: "gateway.k8s.aws/v1beta1"
+                kind: TargetGroupConfiguration
+                metadata:
+                    name: "frontend-tgc"
+                    annotations: 
+                        "argocd.argoproj.io/sync-wave": "10" 
+                spec:
+                    targetReference:
+                        name: "frontend"
+                    defaultConfiguration:
+                        targetType: "ip"     
+                        healthCheckConfig:
+                            healthCheckPath: "/_healthz" 
+                """.stripIndent(), 
+            encoding: 'UTF-8'
+        )
+    }
 }
 
 def _addHttpRoute(){
-    sh """
-    cat <<- EOF >> templates/httproute.yaml
-    apiVersion: "gateway.networking.k8s.io/v1"
-    kind: HTTPRoute
-    metadata:
-        name: "boutique-httproute"
-        annotations: 
-            "argocd.argoproj.io/sync-wave": "20" 
-    spec:
-        hostnames: 
-            - "boutique.${env.AWS_ROUTE53_DOMAIN}"
-        parentRefs: 
-            - group: "gateway.networking.k8s.io"
-              kind : "Gateway"
-              name : "${env.K8S_GATEWAY}"
-              namespace: "gateway-system"
-        rules: 
-        - matches: 
-          - path: 
-              type: "PathPrefix"
-              value: "/" 
-          backendRefs:
-          - name: frontend
-            port: 8080
-            group: ""
-            kind: "Service"
-            weight: 1
-    EOF
-    """.stripIndent()
+    dir(env.BOUTIQUE_HELM_CHART_NAME) {
+        writeFile(
+            file: 'templates/httproute.yaml', 
+            text: """\
+                apiVersion: "gateway.networking.k8s.io/v1"
+                kind: HTTPRoute
+                metadata:
+                    name: "boutique-httproute"
+                    annotations: 
+                        "argocd.argoproj.io/sync-wave": "20" 
+                spec:
+                    hostnames: 
+                        - "boutique.${env.AWS_ROUTE53_DOMAIN}"
+                    parentRefs: 
+                        - group: "gateway.networking.k8s.io"
+                        kind : "Gateway"
+                        name : "${env.K8S_GATEWAY}"
+                        namespace: "gateway-system"
+                    rules: 
+                    - matches: 
+                    - path: 
+                        type: "PathPrefix"
+                        value: "/" 
+                    backendRefs:
+                    - name: frontend
+                        port: 8080
+                        group: ""
+                        kind: "Service"
+                        weight: 1
+                """.stripIndent(), 
+            encoding: 'UTF-8'
+        )
+    }
 }
 
 def _addRedis(){
-
-    sh """
-    cat << EOF > templates/redis-cart.yaml
-    apiVersion: apps/v1
-    kind: Deployment
-    metadata:
-        name: "redis-cart-deployment"
-        labels:
-            app: "redis-cart"
-    spec:
-        replicas: 1
-        selector:
-            matchLabels:
-                app: "redis-cart"
-        template:
-            metadata:
-                labels:
-                    app: "redis-cart"
-            spec:
-                containers:
-                - name: "redis-cart"
-                  image: "docker.io/redis:latest"
-                  ports:
-                  - containerPort: 6379
-    ---
-    apiVersion: v1
-    kind: Service
-    metadata:
-        name: "redis-cart"
-    spec:
-        selector:
-            app: "redis-cart"
-        ports:
-        - protocol: TCP
-          port: 6379
-          targetPort: 6379
-    EOF
-    """.stripIndent()
+    dir(env.BOUTIQUE_HELM_CHART_NAME) {
+        writeFile(
+            file: 'templates/redis-cart.yaml', 
+            text: """\
+                apiVersion: apps/v1
+                kind: Deployment
+                metadata:
+                    name: "redis-cart-deployment"
+                    labels:
+                        app: "redis-cart"
+                spec:
+                    replicas: 1
+                    selector:
+                        matchLabels:
+                            app: "redis-cart"
+                    template:
+                        metadata:
+                            labels:
+                                app: "redis-cart"
+                        spec:
+                            containers:
+                            - name: "redis-cart"
+                            image: "docker.io/redis:latest"
+                            ports:
+                            - containerPort: 6379
+                ---
+                apiVersion: v1
+                kind: Service
+                metadata:
+                    name: "redis-cart"
+                spec:
+                    selector:
+                        app: "redis-cart"
+                    ports:
+                    - protocol: TCP
+                    port: 6379
+                    targetPort: 6379
+                EOF
+                """.stripIndent(), 
+            encoding: 'UTF-8'
+        )
+    }
 }
 
 def helmChartLinting(){

@@ -18,7 +18,7 @@ pipeline{
         CI_BOT_GITHUB_CRED = 'git-pat-twn-online-boutique-gitops' // Username/Password kind of credential w/ GitHub' Username/PAT 
         CI_BOT_USERNAME = "Alfred Pennyworth"
         CI_BOT_EMAIL = "alfred_pennyworth@wayneenterprises.com"
-        CI_BOT_COMMIT_SIGN = "[skip ci]"
+        CI_BOT_COMMIT_SIGN = "[skip ci]" // (?s).*\[skip ci\].*
 
         // Trivy CVE scanner
         CVE_SCAN_ENABLED = false
