@@ -21,11 +21,6 @@ variable "instance_types" {
   type = map(list(string))
 }
 
-variable "argocd-dir" {
-  description = "ArgoCD apps yaml file landing directory created at platform module"
-  type = string
-}
-
 variable "hosted_zone_name" {
   description = "Domain name that hosted from AWS account holder"
   type = string

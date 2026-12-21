@@ -1,6 +1,6 @@
 apiVersion: v2
 name: boutique-helm
-description: A Helm chart for Kubernetes
+description: Helm chart for boutique-helm
 type: application
-version: "0.1.1+release-v0.10.7-3509ba0-b18"
-appVersion: "release-v0.10.7-3509ba0-b18"
+appVersion: "1.0"
+version: "1.0"

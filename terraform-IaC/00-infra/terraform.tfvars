@@ -19,5 +19,4 @@ instance_types = {
   prod = ["t3.medium"]
 } 
 
-argocd-dir= "../../argocd"
 hosted_zone_name = "senolerd.xyz"

@@ -18,11 +18,15 @@ infra:
 bootstrap:
 	terraform -chdir=$(TARGET)/10-bootstrap-argocd init
 	terraform -chdir=$(TARGET)/10-bootstrap-argocd apply
+	@printf "\nPlatform bootstrap apps are ready to push to GitHub.\n\n"
+	@printf "\nAfter the push, CD part is ready for CI (Jenkins) workflow and can be monitored with ArgoCD and Grafana."
+	@printf "\For CI workflow Jenkins will be used to update Helm chart"
+	@printf "\ArgoCD and Grafana initial passwords can be acquired with 'make argo-password' and 'make grafana-password' "
 
-platform:
-	echo "platform"
-	terraform -chdir=$(TARGET)/20-platform init
-	terraform -chdir=$(TARGET)/20-platform apply
+# platform:
+# 	echo "platform"
+# 	terraform -chdir=$(TARGET)/20-platform init
+# 	terraform -chdir=$(TARGET)/20-platform apply
 	
 clean:
 	terraform -chdir=$(TARGET)/20-platform destroy -auto-approve
