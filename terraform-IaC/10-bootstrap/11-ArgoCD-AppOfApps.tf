@@ -21,7 +21,7 @@ resource "kubectl_manifest" "app_of_apps" {
       source = {
         repoURL        = "https://github.com/senolerd/TWN-online-boutique-gitops.git"
         path           = "argocd/apps"
-        targetRevision = "HEAD"
+        targetRevision = "move_helm_to_jenkins"
       }
       syncPolicy = {
         automated = {
@@ -57,7 +57,7 @@ resource "kubectl_manifest" "app_of_apps_platform" {
       source = {
         repoURL        = "https://github.com/senolerd/TWN-online-boutique-gitops.git"
         path           = "argocd/platform"
-        targetRevision = "HEAD"
+        targetRevision = "move_helm_to_jenkins"
       }
       syncPolicy = {
         automated = {
