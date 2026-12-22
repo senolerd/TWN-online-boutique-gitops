@@ -1,4 +1,4 @@
-resource "kubectl_manifest" "app_of_apps" {
+resource "kubectl_manifest" "online_boutique_helm" {
   depends_on = [helm_release.argocd]
   yaml_body = yamlencode({
     apiVersion = "argoproj.io/v1alpha1"
