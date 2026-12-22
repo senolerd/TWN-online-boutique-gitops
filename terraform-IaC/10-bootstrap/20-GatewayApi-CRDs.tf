@@ -14,7 +14,8 @@ resource "local_file" "gateway-api-crds-app" {
       source = {
         repoURL        = "https://github.com/kubernetes-sigs/gateway-api.git"
         path           = "config/crd/standard"
-        targetRevision = "v1.6.1"
+        targetRevision = "1.6.1"
+        # targetRevision = "v1.6.1"
       }
       destination = {
         server    = "https://kubernetes.default.svc"
