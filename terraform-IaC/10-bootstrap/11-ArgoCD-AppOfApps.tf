@@ -2,14 +2,13 @@
 #### ArgoCD: Applications for "App of Apps pattern" for applications 
 ####################################################
 
-#### Creating "App of Apps pattern" root application for productions
-resource "kubernetes_manifest" "application-app-of-apps" {
-  depends_on = [ helm_release.argocd ]
-  manifest = {
+resource "kubectl_manifest" "app_of_apps" {
+  depends_on = [helm_release.argocd]
+  yaml_body = yamlencode({
     apiVersion = "argoproj.io/v1alpha1"
     kind       = "Application"
     metadata = {
-      name       = "app-of-apps-tf"
+      name       = "app-of-apps-products"
       namespace  = "argocd"
       finalizers = ["resources-finalizer.argocd.argoproj.io"]
     }
@@ -35,42 +34,49 @@ resource "kubernetes_manifest" "application-app-of-apps" {
         ]
       }
     }
-  }
+  })
 }
 
-#### Creating "App of Apps pattern" root application platform
-resource "local_file" "platform-app-of-apps" {
-  filename = "${var.argocd-dir}/apps/30-platform.app.yaml"
-  content = yamlencode({
+resource "kubectl_manifest" "app_of_apps_platform" {
+  depends_on = [helm_release.argocd]
+
+  yaml_body = yamlencode({
     apiVersion = "argoproj.io/v1alpha1"
     kind       = "Application"
     metadata = {
-      name       = "platform-app-tf"
+      name       = "app-of-apps-platform"
       namespace  = "argocd"
       finalizers = ["resources-finalizer.argocd.argoproj.io"]
-      annotations = {
-        "argocd.argoproj.io/sync-wave" = "30"
-      }
     }
     spec = {
       project = "default"
+      destination = {
+        server    = "https://kubernetes.default.svc"
+        namespace = "argocd"
+      }
       source = {
         repoURL        = "https://github.com/senolerd/TWN-online-boutique-gitops.git"
         path           = "argocd/platform"
         targetRevision = "HEAD"
       }
-      destination = {
-        server    = "https://kubernetes.default.svc"
-        namespace = "gateway-system"
-      }
       syncPolicy = {
-        automated   = { prune = true, selfHeal = true }
-        syncOptions = ["CreateNamespace=true"]
-        retry = {
-          limit   = 5
-          backoff = { duration = "10s", factor = 2, maxDuration = "2m" }
+        automated = {
+          prune    = true
+          selfHeal = true
         }
+        syncOptions = [
+          "CreateNamespace=true",
+          "ServerSideApply=true"
+        ]
       }
     }
   })
+}
+
+output "Grafana_Address" {
+  value = "https://grafana.${data.terraform_remote_state.infra.outputs.hosted_zone_name}"
+}
+
+output "ArgoCD_Address" {
+  value = "https://argocd.${data.terraform_remote_state.infra.outputs.hosted_zone_name}"
 }

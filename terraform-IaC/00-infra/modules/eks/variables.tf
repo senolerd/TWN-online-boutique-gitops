@@ -11,3 +11,4 @@ variable "instance_types" {
 variable "hosted_zone_name" {
   type = string
 }
+

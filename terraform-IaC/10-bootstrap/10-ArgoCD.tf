@@ -12,6 +12,9 @@ resource "helm_release" "argocd" {
     version = "10.9.2"
     namespace = "argocd"
     create_namespace = true
+    wait          = true
+    wait_for_jobs = true
+    timeout       = 600
     values = [yamlencode({
         configs = {
             params = {
@@ -51,7 +54,4 @@ resource "helm_release" "argocd" {
     })]    
 }
 
-
-
-# Argocd CRD resources can be created after the Gateway Api CRDs are exist on Cluster. 
 # Those custom health checks will let Argo to track CRD installation state, Gateway Api CRDs in this project.

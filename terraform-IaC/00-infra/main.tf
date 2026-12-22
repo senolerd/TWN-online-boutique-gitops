@@ -19,3 +19,11 @@ module "eks" {
   instance_types             = var.instance_types
   hosted_zone_name           = var.hosted_zone_name
 }
+
+resource "terraform_data" "gat_kubeconfig" {
+  depends_on = [ module.eks ]
+  provisioner "local-exec" {
+    command     = "aws eks update-kubeconfig --region ${module.eks.eks_cluster_region} --name ${module.eks.eks_cluster_name} --kubeconfig eks-kubeconfig "
+    working_dir = "${path.module}/../../"
+  }
+}

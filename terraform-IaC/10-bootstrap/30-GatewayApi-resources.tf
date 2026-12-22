@@ -143,7 +143,3 @@ resource "local_file" "argocd-ui-HTTPRoute" {
     }
   })
 }
-
-output "ArgoCD_Address" {
-  value = "https://argocd.${data.terraform_remote_state.infra.outputs.hosted_zone_name}"
-}

@@ -219,16 +219,16 @@ def _addDeploymentAndServiceTemplate(Map service){
 }
 
 def _createHelmChartYaml(appver){
-    dir(env.BOUTIQUE_HELM_CHART_NAME) {
+    dir(BOUTIQUE_HELM_CHART_NAME) {
         writeFile(
             file: 'Chart.yaml', 
             text: """\
                 apiVersion: v2
-                name: boutique-helm
+                name: ${BOUTIQUE_HELM_CHART_NAME}
                 description: A Helm chart for Online Boutique Application
                 type: application
-                version: "${env.BOUTIQUE_HELM_CHART_VER}+${env.APP_VERSION}"
                 appVersion: "${env.APP_VERSION}"
+                versionx: "${env.APP_VERSION}"
                 """.stripIndent(), 
             encoding: 'UTF-8'
         )
@@ -341,8 +341,38 @@ def _addRedis(){
 }
 
 def helmChartLinting(){
-  sh "helm lint boutique-helm"
+  sh 'helm lint ${BOUTIQUE_HELM_CHART_NAME}'
 }
+
+def helmChartPackAndPush(){
+    // Package 
+    sh 'helm package ${BOUTIQUE_HELM_CHART_NAME}'
+
+    withCredentials([usernamePassword(credentialsId: 'aws_devops_cred', passwordVariable: 'AWS_SECRET_ACCESS_KEY', usernameVariable: 'AWS_ACCESS_KEY_ID')]) {
+        env.AWS_USER_ID = sh(script:'aws sts get-caller-identity --query "Account" --output text', returnStdout: true).trim()
+        env.ECR_REGISTER = "${AWS_USER_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+
+        sh '''
+            aws ecr get-login-password \
+            --region $AWS_REGION | podman login --username AWS --password-stdin ${AWS_USER_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com
+        '''
+
+        if !_isEcrRepoExist(BOUTIQUE_HELM_CHART_NAME){
+                sh 'aws ecr create-repository --region ${AWS_REGION} --repository-name ${BOUTIQUE_HELM_CHART_NAME}'
+        }
+
+        //ship the helm package
+        sh 'helm push ${BOUTIQUE_HELM_CHART_NAME}-${APP_VERSION} oci://${ECR_REGISTER}'
+    }
+
+    
+    sh '
+        tar -czf ${BOUTIQUE_HELM_CHART_NAME} ${BOUTIQUE_HELM_CHART_NAME}.tgz
+        rm -rf ${BOUTIQUE_HELM_CHART_NAME} ${BOUTIQUE_HELM_CHART_NAME}-${APP_VERSION}
+    '
+}
+
+
 
 def cveScan(){
 
@@ -399,6 +429,22 @@ def updateGithubHelmChart(){
     withCredentials([gitUsernamePassword(credentialsId: CI_BOT_GITHUB_CRED, gitToolName: 'Default')]) {
         sh "git push origin HEAD:${env.GIT_BRANCH.replace("origin/","")}"
     }
+}
+
+boolean _isEcrRepoExist(String repoName) {
+    
+    String result = sh(script: """
+        output=\${aws ecr describe-repositories --region ${REGION} --repository-names ${repoName} 2>&1}
+        status=\$?
+        if [ \$status -eq 0 ]; then 
+            echo 'true'
+        else 
+            echo 'false'
+        fi
+
+    """, returnStdout: true).trim()
+
+    return result.toBoolean()
 }
 
 return this

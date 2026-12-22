@@ -1,6 +1,0 @@
-apiVersion: v2
-name: boutique-helm
-description: Helm chart for boutique-helm
-type: application
-appVersion: "1.0"
-version: "1.0"

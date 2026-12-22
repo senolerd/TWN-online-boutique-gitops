@@ -1,4 +1,37 @@
-
+resource "kubectl_manifest" "app_of_apps" {
+  depends_on = [helm_release.argocd]
+  yaml_body = yamlencode({
+    apiVersion = "argoproj.io/v1alpha1"
+    kind       = "Application"
+    metadata = {
+      name       = "online-boutique"
+      namespace  = "argocd"
+      finalizers = ["resources-finalizer.argocd.argoproj.io"]
+    }
+    spec = {
+      project = "default"
+      destination = {
+        server    = "https://kubernetes.default.svc"
+        namespace = "argocd"
+      }
+      source = {
+        repoURL        = "<aws-account-id>.dkr.ecr.<aws-region>.amazonaws.com"
+        path           = "online-boutique"
+        targetRevision = "*"
+      }
+      syncPolicy = {
+        automated = {
+          prune    = true
+          selfHeal = true
+        }
+        syncOptions = [
+          "CreateNamespace=true",
+          "ServerSideApply=true"
+        ]
+      }
+    }
+  })
+}
 
 # resource "local_file" "boutique-helm-app" {
 #   filename = "${data.terraform_remote_state.infra.outputs.argocd-dir}/apps/50-boutique-app-${data.terraform_remote_state.infra.outputs.env}.app.yaml"

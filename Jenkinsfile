@@ -5,8 +5,7 @@ pipeline{
         // Boutique Source
         BOUTIQUE_REPO = "https://github.com/GoogleCloudPlatform/microservices-demo.git"
         BOUTIQUE_BRANCH = "release/v0.10.7"
-        BOUTIQUE_HELM_CHART_NAME = "boutique-helm"
-        BOUTIQUE_HELM_CHART_VER = "0.1.1"
+        BOUTIQUE_HELM_CHART_NAME = "online-boutique"
 
         // AWS
         AWS_CRED_ID = "aws_devops_cred" //
@@ -76,7 +75,7 @@ pipeline{
                 script{
                     utils.helmChartCreate() // creates new chart
                     utils.helmChartLinting() // new chart linting
-                    
+                    utils.helmChartPackAndPush // Pushing helm package to oci://ECR 
                 }
             } 
         } 

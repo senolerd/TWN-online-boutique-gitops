@@ -94,7 +94,3 @@ resource "local_file" "prometheus-HTTPRoute" {
     }
   })
 }
-
-output "Grafana_Address" {
-  value = "https://grafana.${data.terraform_remote_state.infra.outputs.hosted_zone_name}"
-}
