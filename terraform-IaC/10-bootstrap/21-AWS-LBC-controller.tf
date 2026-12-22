@@ -14,7 +14,8 @@ resource "local_file" "aws-load-balancer-controller-app" {
       source = {
         repoURL        = "https://aws.github.io/eks-charts"
         chart          = "aws-load-balancer-controller"
-        targetRevision = "3.5.0"
+        targetRevision = "3.8.0"
+        # targetRevision = "3.5.0"
         helm = {
           releaseName = "aws-load-balancer-controller"
           valuesObject = {
