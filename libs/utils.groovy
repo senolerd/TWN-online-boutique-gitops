@@ -224,7 +224,7 @@ def _createHelmChartYaml(appver){
             description: A Helm chart for Online Boutique Application
             type: application
             appVersion: "${env.APP_VERSION}" 
-            version: "${env.BOUTIQUE_BRANCH}"
+            version: "${env.NEW_CHART_VERSION}"
             """.stripIndent(), 
         encoding: 'UTF-8'
     )
@@ -351,11 +351,11 @@ def helmChartPackAndPush(){
         }
 
         //ship the helm package
-        sh 'helm push ${NEW_CHART_NAME}-${NEW_CHART_VERSION} oci://${ECR_REGISTRY}'
+        sh 'helm push ${NEW_CHART_NAME}-${NEW_CHART_VERSION}.tgz oci://${ECR_REGISTRY}'
     }
 
     sh '''
-        rm -rf ${NEW_CHART_NAME}-${NEW_CHART_VERSION}
+        rm -rf ${NEW_CHART_NAME}*
     '''
 }
 
