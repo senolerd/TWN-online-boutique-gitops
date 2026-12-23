@@ -333,7 +333,6 @@ def helmChartLinting(){
 }
 
 def helmChartPackAndPush(){
-    
     // Package new chart
     sh 'helm package ${CHART_NAME}'
 
@@ -343,7 +342,7 @@ def helmChartPackAndPush(){
 
         sh '''
             aws ecr get-login-password \
-            --region $AWS_REGION | podman login --username AWS --password-stdin ${AWS_USER_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com
+            --region $AWS_REGION | helm registry login --username AWS --password-stdin ${AWS_USER_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com
         '''
 
         if (!_isEcrRepoExist(env.CHARTS_REPO) ) {
@@ -404,18 +403,6 @@ def cveScan(){
     }
 }
 
-def updateGithubHelmChart(){
-    sh """ 
-        git config --replace-all user.email ${env.CI_BOT_EMAIL}
-        git config --replace-all user.name ${env.CI_BOT_USERNAME}
-        git add .
-        git commit -m "Helm chart update for ${env.APP_VERSION} ${CI_BOT_COMMIT_SIGN}"
-    """
-    withCredentials([gitUsernamePassword(credentialsId: CI_BOT_GITHUB_CRED, gitToolName: 'Default')]) {
-        sh "git push origin HEAD:${env.GIT_BRANCH.replace("origin/","")}"
-    }
-}
-
 boolean _isEcrRepoExist(String repoName) {  
     String result = sh(script: """
         set +e
@@ -436,7 +423,17 @@ boolean _isEcrRepoExist(String repoName) {
     return result.toBoolean()
 }
 
-
+def updateGithubHelmChart(){
+    sh """ 
+        git config --replace-all user.email ${env.CI_BOT_EMAIL}
+        git config --replace-all user.name ${env.CI_BOT_USERNAME}
+        git add .
+        git commit -m "Helm chart update for ${env.APP_VERSION} ${CI_BOT_COMMIT_SIGN}"
+    """
+    withCredentials([gitUsernamePassword(credentialsId: CI_BOT_GITHUB_CRED, gitToolName: 'Default')]) {
+        sh "git push origin HEAD:${env.GIT_BRANCH.replace("origin/","")}"
+    }
+}
 
 
 
