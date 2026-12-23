@@ -410,7 +410,7 @@ boolean _isEcrRepoExist(String repoName) {
         status=\$?
         set -e
 
-        if [ \$status -eq 0 ] || echo \$output | grep -q 'RepositoryAlreadyExistsException'; then 
+        if [ \$status -eq 0 ]; then 
             echo 'true'
         else 
             echo 'false'
