@@ -410,18 +410,22 @@ boolean _isEcrRepoExist(String repoName) {
         status=\$?
         set -e
 
-        if [ \$status -eq 0 ]; then 
+        if [ \$status -eq 0 ] || echo \$output | grep -q 'RepositoryAlreadyExistsException'; then 
             echo 'true'
-        elif echo \$output | grep -q 'RepositoryNotFoundException'; then
+        else 
             echo 'false'
-        else
-            echo \$output
         fi
 
     """, returnStdout: true).trim()
     echo "FINAL: ${result.toBoolean()}"
     return result.toBoolean()
 }
+
+        // elif echo \$output | grep -q 'RepositoryNotFoundException'; then
+        //     echo 'false'
+        // else
+        //     echo \$output
+
 
 def updateGithubHelmChart(){
     sh """ 
