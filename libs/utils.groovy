@@ -220,125 +220,117 @@ def _addDeploymentAndServiceTemplate(Map service){
 }
 
 def _createHelmChartYaml(appver){
-    dir(BOUTIQUE_HELM_CHART_NAME) {
-        writeFile(
-            file: 'Chart.yaml', 
-            text: """\
-                apiVersion: v2
-                name: ${BOUTIQUE_HELM_CHART_NAME}
-                description: A Helm chart for Online Boutique Application
-                type: application
-                appVersion: "${env.BOUTIQUE_BRANCH}"
-                versionx: "${env.APP_VERSION}"
-                """.stripIndent(), 
-            encoding: 'UTF-8'
-        )
-    }
+    writeFile(
+        file: 'Chart.yaml', 
+        text: """\
+            apiVersion: v2
+            name: ${BOUTIQUE_HELM_CHART_NAME}
+            description: A Helm chart for Online Boutique Application
+            type: application
+            appVersion: "${env.APP_VERSION}" 
+            version: "${env.BOUTIQUE_BRANCH}"
+            """.stripIndent(), 
+        encoding: 'UTF-8'
+    )
 }
 
 def _addTargetGroupConfig(){
-    dir(env.BOUTIQUE_HELM_CHART_NAME) {
-        writeFile(
-            file: 'templates/targetGroupConfig.yaml', 
-            text: """\
-                apiVersion: "gateway.k8s.aws/v1beta1"
-                kind: TargetGroupConfiguration
-                metadata:
-                    name: "frontend-tgc"
-                    annotations: 
-                        "argocd.argoproj.io/sync-wave": "10" 
-                spec:
-                    targetReference:
-                        name: "frontend"
-                    defaultConfiguration:
-                        targetType: "ip"     
-                        healthCheckConfig:
-                            healthCheckPath: "/_healthz" 
-                """.stripIndent(), 
-            encoding: 'UTF-8'
-        )
-    }
+    writeFile(
+        file: 'templates/targetGroupConfig.yaml', 
+        text: """\
+            apiVersion: "gateway.k8s.aws/v1beta1"
+            kind: TargetGroupConfiguration
+            metadata:
+                name: "frontend-tgc"
+                annotations: 
+                    "argocd.argoproj.io/sync-wave": "10" 
+            spec:
+                targetReference:
+                    name: "frontend"
+                defaultConfiguration:
+                    targetType: "ip"     
+                    healthCheckConfig:
+                        healthCheckPath: "/_healthz" 
+            """.stripIndent(), 
+        encoding: 'UTF-8'
+    )
 }
 
 def _addHttpRoute(){
-    dir(env.BOUTIQUE_HELM_CHART_NAME) {
-        writeFile(
-            file: 'templates/httproute.yaml', 
-            text: """\
-                apiVersion: "gateway.networking.k8s.io/v1"
-                kind: HTTPRoute
-                metadata:
-                    name: "boutique-httproute"
-                    annotations: 
-                        "argocd.argoproj.io/sync-wave": "20" 
-                spec:
-                    hostnames: 
-                        - "boutique.${env.AWS_ROUTE53_DOMAIN}"
-                    parentRefs: 
-                        - group: "gateway.networking.k8s.io"
-                        kind : "Gateway"
-                        name : "${env.K8S_GATEWAY}"
-                        namespace: "gateway-system"
-                    rules: 
-                    - matches: 
-                    - path: 
-                        type: "PathPrefix"
-                        value: "/" 
-                    backendRefs:
-                    - name: frontend
-                        port: 8080
-                        group: ""
-                        kind: "Service"
-                        weight: 1
-                """.stripIndent(), 
-            encoding: 'UTF-8'
-        )
-    }
+    writeFile(
+        file: 'templates/httproute.yaml', 
+        text: """\
+            apiVersion: "gateway.networking.k8s.io/v1"
+            kind: HTTPRoute
+            metadata:
+                name: "boutique-httproute"
+                annotations: 
+                    "argocd.argoproj.io/sync-wave": "20" 
+            spec:
+                hostnames: 
+                    - "boutique.${env.AWS_ROUTE53_DOMAIN}"
+                parentRefs: 
+                    - group: "gateway.networking.k8s.io"
+                    kind : "Gateway"
+                    name : "${env.K8S_GATEWAY}"
+                    namespace: "gateway-system"
+                rules: 
+                - matches: 
+                - path: 
+                    type: "PathPrefix"
+                    value: "/" 
+                backendRefs:
+                - name: frontend
+                    port: 8080
+                    group: ""
+                    kind: "Service"
+                    weight: 1
+            """.stripIndent(), 
+        encoding: 'UTF-8'
+    )
 }
 
 def _addRedis(){
-    dir(env.BOUTIQUE_HELM_CHART_NAME) {
-        writeFile(
-            file: 'templates/redis-cart.yaml', 
-            text: """\
-                apiVersion: apps/v1
-                kind: Deployment
-                metadata:
-                    name: "redis-cart-deployment"
-                    labels:
+    writeFile(
+        file: 'templates/redis-cart.yaml', 
+        text: """\
+            apiVersion: apps/v1
+            kind: Deployment
+            metadata:
+                name: "redis-cart-deployment"
+                labels:
+                    app: "redis-cart"
+            spec:
+                replicas: 1
+                selector:
+                    matchLabels:
                         app: "redis-cart"
-                spec:
-                    replicas: 1
-                    selector:
-                        matchLabels:
+                template:
+                    metadata:
+                        labels:
                             app: "redis-cart"
-                    template:
-                        metadata:
-                            labels:
-                                app: "redis-cart"
-                        spec:
-                            containers:
-                            - name: "redis-cart"
-                            image: "docker.io/redis:latest"
-                            ports:
-                            - containerPort: 6379
-                ---
-                apiVersion: v1
-                kind: Service
-                metadata:
-                    name: "redis-cart"
-                spec:
-                    selector:
-                        app: "redis-cart"
-                    ports:
-                    - protocol: TCP
-                    port: 6379
-                    targetPort: 6379
-                EOF
-                """.stripIndent(), 
-            encoding: 'UTF-8'
-        )
-    }
+                    spec:
+                        containers:
+                        - name: "redis-cart"
+                        image: "docker.io/redis:latest"
+                        ports:
+                        - containerPort: 6379
+            ---
+            apiVersion: v1
+            kind: Service
+            metadata:
+                name: "redis-cart"
+            spec:
+                selector:
+                    app: "redis-cart"
+                ports:
+                - protocol: TCP
+                port: 6379
+                targetPort: 6379
+            EOF
+            """.stripIndent(), 
+        encoding: 'UTF-8'
+    )
 }
 
 def helmChartLinting(){
