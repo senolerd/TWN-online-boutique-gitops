@@ -323,7 +323,6 @@ def _addRedis(){
                 - protocol: TCP
                 port: 6379
                 targetPort: 6379
-            EOF
             """.stripIndent(), 
         encoding: 'UTF-8'
     )
