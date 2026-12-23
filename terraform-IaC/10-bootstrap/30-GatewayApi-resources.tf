@@ -21,7 +21,7 @@ resource "local_file" "loadbalancerconfiguration-yaml" {
     kind       = "LoadBalancerConfiguration"
     metadata = {
       name        = "public-alb-config"
-      namespace   = "gateway-system"
+      namespace   = "kube-system"
       annotations = { "argocd.argoproj.io/sync-wave" = "31" }
     }
     spec = { scheme = "internet-facing" }
@@ -42,7 +42,7 @@ resource "local_file" "gateway-yaml" {
     kind       = "Gateway"
     metadata = {
       name      = "public-gw"
-      namespace = "gateway-system"
+      namespace = "kube-system"
       annotations = {
         "argocd.argoproj.io/sync-wave" = "32"
         # "alb.ingress.kubernetes.io/scheme" =  "internet-facing" # done at LoadBalancerConfiguration
@@ -123,7 +123,7 @@ resource "local_file" "argocd-ui-HTTPRoute" {
           group     = "gateway.networking.k8s.io"
           kind      = "Gateway"
           name      = "public-gw"
-          namespace = "gateway-system"
+          namespace = "kube-system"
         }
       ]
       rules = [

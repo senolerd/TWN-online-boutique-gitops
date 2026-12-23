@@ -6,7 +6,7 @@
     "alb.ingress.kubernetes.io/ssl-redirect": "443"
     "argocd.argoproj.io/sync-wave": "32"
   "name": "public-gw"
-  "namespace": "gateway-system"
+  "namespace": "kube-system"
 "spec":
   "gatewayClassName": "aws-alb-gc"
   "infrastructure":

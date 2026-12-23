@@ -4,6 +4,6 @@
   "annotations":
     "argocd.argoproj.io/sync-wave": "31"
   "name": "public-alb-config"
-  "namespace": "gateway-system"
+  "namespace": "kube-system"
 "spec":
   "scheme": "internet-facing"
