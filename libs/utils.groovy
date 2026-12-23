@@ -14,10 +14,10 @@ services = [
 
 def downloadSource(){
   // A fresh start
-    sh"""
+    sh'''
         rm -rf microservices-demo
-        git clone --depth 1 --branch $branch ${env.BOUTIQUE_REPO}
-    """
+        git clone --depth 1 --branch ${BOUTIQUE_BRANCH}  ${BOUTIQUE_REPO}
+    '''
     env.BOUTIQUE_SCR_DIR = "microservices-demo/src"
 }
 
