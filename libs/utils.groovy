@@ -136,8 +136,8 @@ def _addDeploymentAndServiceTemplate(Map service){
             kind: Deployment
             metadata:
                 name: "${service.repo}-deployment"
-            labels:
-                app: "${service.repo}"
+                labels:
+                    app: "${service.repo}"
             spec:
                 replicas: {{ .Values.${service.repo}.replica }}
                 selector:
@@ -145,8 +145,8 @@ def _addDeploymentAndServiceTemplate(Map service){
                     app: "${service.repo}"
             template:
                 metadata:
-                labels:
-                    app: "${service.repo}"
+                    labels:
+                        app: "${service.repo}"
                 spec:
                     containers:
                     - name: "${service.repo}"
@@ -267,20 +267,20 @@ def _addHttpRoute(){
                     - "boutique.${env.AWS_ROUTE53_DOMAIN}"
                 parentRefs: 
                     - group: "gateway.networking.k8s.io"
-                    kind : "Gateway"
-                    name : "${env.K8S_GATEWAY}"
-                    namespace: "gateway-system"
+                      kind : "Gateway"
+                      name : "${env.K8S_GATEWAY}"
+                      namespace: "gateway-system"
                 rules: 
                 - matches: 
-                - path: 
-                    type: "PathPrefix"
-                    value: "/" 
-                backendRefs:
-                - name: frontend
-                    port: 8080
-                    group: ""
-                    kind: "Service"
-                    weight: 1
+                    - path: 
+                        type: "PathPrefix"
+                        value: "/" 
+                      backendRefs:
+                      - name: frontend
+                        port: 8080
+                        group: ""
+                        kind: "Service"
+                        weight: 1
             """.stripIndent(), 
         encoding: 'UTF-8'
     )
