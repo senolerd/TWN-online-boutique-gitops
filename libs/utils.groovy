@@ -86,11 +86,11 @@ def pushImages(){
 def helmChartCreate(){
 
     echo 'CREATING HELM CHART'
-    sh "rm -rf  ${NEW_CHART_NAME}"
-    sh "helm create ${NEW_CHART_NAME}"
+    sh "rm -rf  ${CHART_NAME}"
+    sh "helm create ${CHART_NAME}"
 
     // Cleaning the new chart
-    dir(env.NEW_CHART_NAME) {
+    dir(env.CHART_NAME) {
 
         // Create new Chart.yaml
         _createHelmChartYaml(env.APP_VERSION)
@@ -220,11 +220,11 @@ def _createHelmChartYaml(appver){
         file: 'Chart.yaml', 
         text: """\
             apiVersion: v2
-            name: ${NEW_CHART_NAME}
+            name: ${CHART_NAME}
             description: A Helm chart for Online Boutique Application
             type: application
             appVersion: "${env.APP_VERSION}" 
-            version: "${env.NEW_CHART_VERSION}"
+            version: "${env.CHART_VERSION}"
             """.stripIndent(), 
         encoding: 'UTF-8'
     )
@@ -329,13 +329,13 @@ def _addRedis(){
 }
 
 def helmChartLinting(){
-  sh 'helm lint ${NEW_CHART_NAME}'
+  sh 'helm lint ${CHART_NAME}'
 }
 
 def helmChartPackAndPush(){
     
     // Package new chart
-    sh 'helm package ${NEW_CHART_NAME}'
+    sh 'helm package ${CHART_NAME}'
 
     withCredentials([usernamePassword(credentialsId: 'aws_devops_cred', passwordVariable: 'AWS_SECRET_ACCESS_KEY', usernameVariable: 'AWS_ACCESS_KEY_ID')]) {
         env.AWS_USER_ID = sh(script:'aws sts get-caller-identity --query "Account" --output text', returnStdout: true).trim()
@@ -346,15 +346,15 @@ def helmChartPackAndPush(){
             --region $AWS_REGION | podman login --username AWS --password-stdin ${AWS_USER_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com
         '''
 
-        if (!_isEcrRepoExist(env.NEW_CHART_NAME) ) {
-                sh "aws ecr create-repository --region ${env.AWS_REGION} --repository-name ${env.NEW_CHART_NAME}"
+        if (!_isEcrRepoExist(env.CHARTS_REPO) ) {
+                sh "aws ecr create-repository --region ${env.AWS_REGION} --repository-name ${CHARTS_REPO}/${CHART_NAME}"
         }
 
         //ship the new chart
-        sh 'helm push ${NEW_CHART_NAME}-${NEW_CHART_VERSION}.tgz oci://${ECR_REGISTRY}'
+        sh 'helm push ${CHART_NAME}-${CHART_VERSION}.tgz oci://${ECR_REGISTRY}/${CHARTS_REPO}'
     }
 
-    sh ' rm -rf ${NEW_CHART_NAME}-${NEW_CHART_VERSION}.tgz'
+    sh ' rm -rf ${CHART_NAME}-${CHART_VERSION}.tgz'
 }
 
 

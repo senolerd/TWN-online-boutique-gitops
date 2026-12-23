@@ -6,9 +6,9 @@ pipeline{
         BOUTIQUE_REPO = "https://github.com/GoogleCloudPlatform/microservices-demo.git"
         BOUTIQUE_BRANCH = "v0.10.7"
         // Helm chart
-        NEW_CHART_NAME = "online-boutique"
+        CHART_NAME = "online-boutique"
         NEW_CHART_VERSION = "${BOUTIQUE_BRANCH -'v'}"
-
+        CHARTS_REPO = charts
         // AWS
         AWS_CRED_ID = "aws_devops_cred" //
         AWS_REGION = "us-east-1"
