@@ -7,7 +7,7 @@ pipeline{
         BOUTIQUE_BRANCH = "v0.10.7"
         // Helm chart
         CHART_NAME = "online-boutique"
-        CHART_VERSION = "${BOUTIQUE_BRANCH -'v'}"
+        CHART_VERSION = "${BOUTIQUE_BRANCH}"
         // CHART_VERSION = "${BOUTIQUE_BRANCH -'v'}"
         CHARTS_REPO = "charts"
         // AWS
