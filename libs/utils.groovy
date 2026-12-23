@@ -366,10 +366,10 @@ def helmChartPackAndPush(){
     }
 
     
-    sh '
+    sh '''
         tar -czf ${BOUTIQUE_HELM_CHART_NAME} ${BOUTIQUE_HELM_CHART_NAME}.tgz
         rm -rf ${BOUTIQUE_HELM_CHART_NAME} ${BOUTIQUE_HELM_CHART_NAME}-${APP_VERSION}
-    '
+    '''
 }
 
 
