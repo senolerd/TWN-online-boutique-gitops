@@ -12,7 +12,7 @@ services = [
     // shoppingassistantservice:[repo: "shoppingassistantservice", srcDir: "shoppingassistantservice", port: 8080, rep: 1] Asking google's alloydb (postgre)
 ]
 
-def downloadSource(branch){
+def downloadSource(){
   // A fresh start
     sh"""
         rm -rf microservices-demo
