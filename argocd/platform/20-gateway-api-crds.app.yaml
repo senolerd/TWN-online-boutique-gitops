@@ -13,7 +13,7 @@
   "source":
     "path": "config/crd/standard"
     "repoURL": "https://github.com/kubernetes-sigs/gateway-api.git"
-    "targetRevision": "*"
+    "targetRevision": "v1.7.1"
   "syncPolicy":
     "automated":
       "prune": false

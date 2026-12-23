@@ -3,7 +3,7 @@
 ####################################################
 
 resource "kubectl_manifest" "app_of_apps" {
-  depends_on = [helm_release.argocd]
+  depends_on = [ helm_release.argocd ]
   yaml_body = yamlencode({
     apiVersion = "argoproj.io/v1alpha1"
     kind       = "Application"
