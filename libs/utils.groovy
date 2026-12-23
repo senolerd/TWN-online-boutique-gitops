@@ -224,10 +224,11 @@ def _createHelmChartYaml(appver){
             description: A Helm chart for Online Boutique Application
             type: application
             appVersion: "${env.APP_VERSION}" 
-            version: "${env.CHART_VERSION}"
+            version: "${env.APP_VERSION}"
             """.stripIndent(), 
         encoding: 'UTF-8'
     )
+            // version: "${env.CHART_VERSION}"
 }
 
 def _addTargetGroupConfig(){
