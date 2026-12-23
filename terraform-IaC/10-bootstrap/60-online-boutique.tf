@@ -17,7 +17,7 @@ resource "kubectl_manifest" "online_boutique_helm" {
         namespace = "argocd"
       }
       source = {
-        repoURL        = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${data.terraform_remote_state.infra.outputs.region}.amazonaws.com"
+        repoURL        = "oci://${data.aws_caller_identity.current.account_id}.dkr.ecr.${data.terraform_remote_state.infra.outputs.region}.amazonaws.com"
         path           = "online-boutique"
         targetRevision = "*"
       }

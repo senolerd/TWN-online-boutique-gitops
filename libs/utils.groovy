@@ -357,7 +357,7 @@ def helmChartPackAndPush(){
             --region $AWS_REGION | podman login --username AWS --password-stdin ${AWS_USER_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com
         '''
 
-        if !_isEcrRepoExist(BOUTIQUE_HELM_CHART_NAME){
+        if (!_isEcrRepoExist(BOUTIQUE_HELM_CHART_NAME)) {
                 sh 'aws ecr create-repository --region ${AWS_REGION} --repository-name ${BOUTIQUE_HELM_CHART_NAME}'
         }
 
