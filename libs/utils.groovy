@@ -111,9 +111,6 @@ def helmChartCreate(){
 }
 
 def _addServiceVarToValuesYaml(Map service){
-    // Modifying values.yaml
-
-  dir(env.BOUTIQUE_HELM_CHART_NAME) {
     writeFile(
       file: 'values.yaml', 
       text: """\
@@ -126,12 +123,9 @@ def _addServiceVarToValuesYaml(Map service){
           """.stripIndent(), 
       encoding: 'UTF-8'
     )
-  }
 }
 
 def _addDeploymentAndServiceTemplate(Map service){
-    // Creating microservice deployment and service manifest templates
-    dir(env.BOUTIQUE_HELM_CHART_NAME) {
     writeFile(
       file: "templates/${service.repo}.yaml", 
       text: """\
@@ -216,7 +210,6 @@ def _addDeploymentAndServiceTemplate(Map service){
             """.stripIndent(), 
       encoding: 'UTF-8'
     )
-  }
 }
 
 def _createHelmChartYaml(appver){
