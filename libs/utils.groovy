@@ -345,7 +345,7 @@ def helmChartPackAndPush(){
             --region $AWS_REGION | helm registry login --username AWS --password-stdin ${AWS_USER_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com
         '''
 
-        if (!_isEcrRepoExist(env.CHARTS_REPO) ) {
+        if (!_isEcrRepoExist("${CHARTS_REPO}/${CHART_NAME}") ) {
                 echo "[helmChartPackAndPush] *** Creates ${env.CHARTS_REPO}"
                 sh "aws ecr create-repository --region ${env.AWS_REGION} --repository-name ${CHARTS_REPO}/${CHART_NAME}"
         }
