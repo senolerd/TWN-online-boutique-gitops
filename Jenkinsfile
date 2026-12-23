@@ -83,13 +83,13 @@ pipeline{
             } 
         } 
 
-        stage("Helm Chart Version Bump Up") { 
-            steps{  
-                script{
-                    utils.updateGithubHelmChart()
-                }
-            } 
-        } 
+        // stage("Helm Chart Version Bump Up") { 
+        //     steps{  
+        //         script{
+        //             utils.updateGithubHelmChart()
+        //         }
+        //     } 
+        // } 
 
     }
 }
