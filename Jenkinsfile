@@ -39,7 +39,7 @@ pipeline{
         stage("Download Source") { 
             steps{
                 script{
-                    utils.downloadSource()
+                    utils.pullProjectSource()
                 }
             } 
         } 
