@@ -7,7 +7,7 @@ pipeline{
         BOUTIQUE_BRANCH = "v0.10.7"
         // Helm chart
         NEW_CHART_NAME = "online-boutique"
-        NEW_CHART_VERSION = "${BOUTIQUE_BRANCH}"
+        NEW_CHART_VERSION = "${BOUTIQUE_BRANCH -'v'}"
 
         // AWS
         AWS_CRED_ID = "aws_devops_cred" //
