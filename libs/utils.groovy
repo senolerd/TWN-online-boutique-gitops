@@ -112,7 +112,7 @@ def helmChartCreate(){
 
 def _addServiceVarToValuesYaml(Map service){
     String valueFile = "values.yaml"
-    def existingValues = fileExist(valueFile) ? readFile(valueFile) : ''
+    def existingValues = fileExists(valueFile) ? readFile(valueFile) : ''
 
     writeFile(
       file: valueFile, 
