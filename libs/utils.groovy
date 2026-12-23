@@ -335,7 +335,7 @@ def helmChartLinting(){
 def helmChartPackAndPush(){
     
     // Package new chart
-    // sh 'helm package ${NEW_CHART_NAME}'
+    sh 'helm package ${NEW_CHART_NAME}'
 
     withCredentials([usernamePassword(credentialsId: 'aws_devops_cred', passwordVariable: 'AWS_SECRET_ACCESS_KEY', usernameVariable: 'AWS_ACCESS_KEY_ID')]) {
         env.AWS_USER_ID = sh(script:'aws sts get-caller-identity --query "Account" --output text', returnStdout: true).trim()
@@ -351,12 +351,10 @@ def helmChartPackAndPush(){
         }
 
         //ship the new chart
-        // sh 'helm push ${NEW_CHART_NAME}-${NEW_CHART_VERSION}.tgz oci://${ECR_REGISTRY}'
+        sh 'helm push ${NEW_CHART_NAME}-${NEW_CHART_VERSION}.tgz oci://${ECR_REGISTRY}'
     }
 
-    // sh '''
-    //     rm -rf ${NEW_CHART_NAME}*
-    // '''
+    sh ' rm -rf ${NEW_CHART_NAME}-${NEW_CHART_VERSION}.tgz'
 }
 
 
