@@ -31,6 +31,7 @@ pipeline{
                 script{
                     echo "init for Boutique ${BOUTIQUE_BRANCH} has started" 
                     utils = load "libs/utils.groovy"
+                    utils.__init__()
                 }
             } 
         }
@@ -43,39 +44,39 @@ pipeline{
             } 
         } 
 
-        stage("Build Images") { 
-            steps{  
-                script{
-                    utils.buildImages()
-                }
-            } 
-        } 
+        // stage("Build Images") { 
+        //     steps{  
+        //         script{
+        //             utils.buildImages()
+        //         }
+        //     } 
+        // } 
 
-        stage("Image CVE Scan") { 
-            when { 
-                expression { env.CVE_SCAN_ENABLED.toBoolean() } 
-            } 
-            steps{  
-                script{
-                    utils.cveScan()
-                }
-            } 
-        } 
+        // stage("Image CVE Scan") { 
+        //     when { 
+        //         expression { env.CVE_SCAN_ENABLED.toBoolean() } 
+        //     } 
+        //     steps{  
+        //         script{
+        //             utils.cveScan()
+        //         }
+        //     } 
+        // } 
 
-        stage("Push images to ECR") { 
-            steps{  
-                script{
-                    utils.pushImages()
-                }
-            } 
-        } 
+        // stage("Push images to ECR") { 
+        //     steps{  
+        //         script{
+        //             utils.pushImages()
+        //         }
+        //     } 
+        // } 
 
-        stage("Helm chart creating") { 
+        stage("Helm chart create and push to repo") { 
             steps{  
                 script{
                     utils.helmChartCreate() // creates new chart
                     utils.helmChartLinting() // new chart linting
-                    utils.helmChartPackAndPush // Pushing helm package to oci://ECR 
+                    utils.helmChartPackAndPush() // Pushing helm package to oci://ECR 
                 }
             } 
         } 

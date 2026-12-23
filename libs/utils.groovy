@@ -1,3 +1,7 @@
+def __init__() {
+    env.APP_VERSION = "${BOUTIQUE_BRANCH.replace('/','-')}-${GIT_COMMIT[0..6]}-b${BUILD_NUMBER}"
+}
+
 services = [
     adservice:[repo: "adservice", srcDir: "adservice", port: 9555, rep: 1],
     cartservice:[repo: "cartservice", srcDir: "cartservice/src", port: 7070, rep: 1],
@@ -12,22 +16,19 @@ services = [
     // shoppingassistantservice:[repo: "shoppingassistantservice", srcDir: "shoppingassistantservice", port: 8080, rep: 1] Asking google's alloydb (postgre)
 ]
 
-def downloadSource(){
+def pullSource(){
   // A fresh start
     sh'''
         rm -rf microservices-demo
         git clone --depth 1 --branch ${BOUTIQUE_BRANCH}  ${BOUTIQUE_REPO}
     '''
-    env.BOUTIQUE_SCR_DIR = "microservices-demo/src"
 }
 
 def buildImages(){
     ecrLogin()
     
-    env.APP_VERSION = "${BOUTIQUE_BRANCH.replace('/','-')}-${GIT_COMMIT[0..6]}-b${BUILD_NUMBER}"
-
     for (service in services.entrySet()){
-        services[service.key].imguri = "${ECR_REGISTER}/${service.value.repo}:${env.APP_VERSION}"
+        services[service.key].imguri = "${ECR_REGISTRY}/${service.value.repo}:${env.APP_VERSION}"
 
         dir("${WORKSPACE}/microservices-demo/src/$service.value.srcDir"){
 
@@ -52,11 +53,11 @@ def _minorPatches(service){
 }
 
 def ecrLogin(){
-    // "env.AWS_USER_ID" and "env.ECR_REGISTER" are defined here, too with registry login
+    // "env.AWS_USER_ID" and "env.ECR_REGISTRY" are defined here, too with registry login
     echo "ecrLogin"
     withCredentials([usernamePassword(credentialsId: 'aws_devops_cred', passwordVariable: 'AWS_SECRET_ACCESS_KEY', usernameVariable: 'AWS_ACCESS_KEY_ID')]) {
         env.AWS_USER_ID = sh(script:'aws sts get-caller-identity --query "Account" --output text', returnStdout: true).trim()
-        env.ECR_REGISTER = "${AWS_USER_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+        env.ECR_REGISTRY = "${AWS_USER_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
         echo "CALLER ID: $AWS_USER_ID"
         sh '''
             aws ecr get-login-password \
@@ -227,7 +228,7 @@ def _createHelmChartYaml(appver){
                 name: ${BOUTIQUE_HELM_CHART_NAME}
                 description: A Helm chart for Online Boutique Application
                 type: application
-                appVersion: "${env.APP_VERSION}"
+                appVersion: "${env.BOUTIQUE_BRANCH}"
                 versionx: "${env.APP_VERSION}"
                 """.stripIndent(), 
             encoding: 'UTF-8'
@@ -350,25 +351,24 @@ def helmChartPackAndPush(){
 
     withCredentials([usernamePassword(credentialsId: 'aws_devops_cred', passwordVariable: 'AWS_SECRET_ACCESS_KEY', usernameVariable: 'AWS_ACCESS_KEY_ID')]) {
         env.AWS_USER_ID = sh(script:'aws sts get-caller-identity --query "Account" --output text', returnStdout: true).trim()
-        env.ECR_REGISTER = "${AWS_USER_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+        env.ECR_REGISTRY = "${AWS_USER_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
 
         sh '''
             aws ecr get-login-password \
             --region $AWS_REGION | podman login --username AWS --password-stdin ${AWS_USER_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com
         '''
 
-        if (!_isEcrRepoExist(BOUTIQUE_HELM_CHART_NAME)) {
-                sh 'aws ecr create-repository --region ${AWS_REGION} --repository-name ${BOUTIQUE_HELM_CHART_NAME}'
+        if (!_isEcrRepoExist(env.BOUTIQUE_HELM_CHART_NAME) ) {
+                sh "aws ecr create-repository --region ${env.AWS_REGION} --repository-name ${env.BOUTIQUE_HELM_CHART_NAME}"
         }
 
         //ship the helm package
-        sh 'helm push ${BOUTIQUE_HELM_CHART_NAME}-${APP_VERSION} oci://${ECR_REGISTER}'
+        sh 'helm push ${BOUTIQUE_HELM_CHART_NAME}-${APP_VERSION} oci://${ECR_REGISTRY}'
     }
 
     
     sh '''
-        tar -czf ${BOUTIQUE_HELM_CHART_NAME} ${BOUTIQUE_HELM_CHART_NAME}.tgz
-        rm -rf ${BOUTIQUE_HELM_CHART_NAME} ${BOUTIQUE_HELM_CHART_NAME}-${APP_VERSION}
+        rm -rf ${BOUTIQUE_HELM_CHART_NAME}-${APP_VERSION}
     '''
 }
 
@@ -431,20 +431,28 @@ def updateGithubHelmChart(){
     }
 }
 
-boolean _isEcrRepoExist(String repoName) {
-    
+boolean _isEcrRepoExist(String repoName) {  
     String result = sh(script: """
-        output=\${aws ecr describe-repositories --region ${REGION} --repository-names ${repoName} 2>&1}
+        set +e
+        output=\$(aws ecr describe-repositories --region ${env.AWS_REGION} --repository-names $repoName 2>&1)
         status=\$?
+        set -e
+
         if [ \$status -eq 0 ]; then 
             echo 'true'
-        else 
+        elif echo \$output | grep -q 'RepositoryNotFoundException'; then
             echo 'false'
+        else
+            echo \$output
         fi
 
     """, returnStdout: true).trim()
-
+    echo "FINAL: ${result.toBoolean()}"
     return result.toBoolean()
 }
+
+
+
+
 
 return this
