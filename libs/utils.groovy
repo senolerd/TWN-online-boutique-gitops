@@ -1,5 +1,6 @@
 def __init__() {
     env.APP_VERSION = "${BOUTIQUE_BRANCH.replace('/','-')}-${GIT_COMMIT[0..6]}-b${BUILD_NUMBER}"
+    env.CHART_VERSION = "${env.APP_VERSION}"
 }
 
 services = [
@@ -224,11 +225,10 @@ def _createHelmChartYaml(appver){
             description: A Helm chart for Online Boutique Application
             type: application
             appVersion: "${env.APP_VERSION}" 
-            version: "${env.APP_VERSION}"
+            version: "${env.CHART_VERSION}"
             """.stripIndent(), 
         encoding: 'UTF-8'
     )
-            // version: "${env.CHART_VERSION}"
 }
 
 def _addTargetGroupConfig(){
