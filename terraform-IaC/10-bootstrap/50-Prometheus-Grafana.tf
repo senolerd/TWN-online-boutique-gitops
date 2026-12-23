@@ -77,7 +77,7 @@ resource "local_file" "prometheus-HTTPRoute" {
           group = "gateway.networking.k8s.io"
           kind  = "Gateway"
           name  = "public-gw",
-        namespace = "gateway-system" }
+        namespace = "kube-system" }
       ]
       rules = [
         {
