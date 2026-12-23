@@ -1,5 +1,7 @@
+data "aws_caller_identity" "current" {}
+
 resource "kubectl_manifest" "online_boutique_helm" {
-  depends_on = [helm_release.argocd]
+  depends_on = [ helm_release.argocd ]
   yaml_body = yamlencode({
     apiVersion = "argoproj.io/v1alpha1"
     kind       = "Application"
@@ -15,7 +17,7 @@ resource "kubectl_manifest" "online_boutique_helm" {
         namespace = "argocd"
       }
       source = {
-        repoURL        = "<aws-account-id>.dkr.ecr.<aws-region>.amazonaws.com"
+        repoURL        = "${data.aws_caller_identity.current.user_id}.dkr.ecr.${data.terraform_remote_state.infra.outputs.region}.amazonaws.com"
         path           = "online-boutique"
         targetRevision = "*"
       }
