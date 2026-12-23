@@ -86,11 +86,11 @@ def pushImages(){
 def helmChartCreate(){
 
     echo 'CREATING HELM CHART'
-    sh "rm -rf  ${BOUTIQUE_HELM_CHART_NAME}"
-    sh "helm create ${BOUTIQUE_HELM_CHART_NAME}"
+    sh "rm -rf  ${NEW_CHART_NAME}"
+    sh "helm create ${NEW_CHART_NAME}"
 
     // Cleaning the new chart
-    dir(env.BOUTIQUE_HELM_CHART_NAME) {
+    dir(env.NEW_CHART_NAME) {
 
         // Create new Chart.yaml
         _createHelmChartYaml(env.APP_VERSION)
@@ -220,7 +220,7 @@ def _createHelmChartYaml(appver){
         file: 'Chart.yaml', 
         text: """\
             apiVersion: v2
-            name: ${BOUTIQUE_HELM_CHART_NAME}
+            name: ${NEW_CHART_NAME}
             description: A Helm chart for Online Boutique Application
             type: application
             appVersion: "${env.APP_VERSION}" 
@@ -329,12 +329,13 @@ def _addRedis(){
 }
 
 def helmChartLinting(){
-  sh 'helm lint ${BOUTIQUE_HELM_CHART_NAME}'
+  sh 'helm lint ${NEW_CHART_NAME}'
 }
 
 def helmChartPackAndPush(){
+    
     // Package 
-    sh 'helm package ${BOUTIQUE_HELM_CHART_NAME}'
+    sh 'helm package ${NEW_CHART_NAME}'
 
     withCredentials([usernamePassword(credentialsId: 'aws_devops_cred', passwordVariable: 'AWS_SECRET_ACCESS_KEY', usernameVariable: 'AWS_ACCESS_KEY_ID')]) {
         env.AWS_USER_ID = sh(script:'aws sts get-caller-identity --query "Account" --output text', returnStdout: true).trim()
@@ -345,17 +346,16 @@ def helmChartPackAndPush(){
             --region $AWS_REGION | podman login --username AWS --password-stdin ${AWS_USER_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com
         '''
 
-        if (!_isEcrRepoExist(env.BOUTIQUE_HELM_CHART_NAME) ) {
-                sh "aws ecr create-repository --region ${env.AWS_REGION} --repository-name ${env.BOUTIQUE_HELM_CHART_NAME}"
+        if (!_isEcrRepoExist(env.NEW_CHART_NAME) ) {
+                sh "aws ecr create-repository --region ${env.AWS_REGION} --repository-name ${env.NEW_CHART_NAME}"
         }
 
         //ship the helm package
-        sh 'helm push ${BOUTIQUE_HELM_CHART_NAME}-${APP_VERSION} oci://${ECR_REGISTRY}'
+        sh 'helm push ${NEW_CHART_NAME}-${NEW_CHART_VERSION} oci://${ECR_REGISTRY}'
     }
 
-    
     sh '''
-        rm -rf ${BOUTIQUE_HELM_CHART_NAME}-${APP_VERSION}
+        rm -rf ${NEW_CHART_NAME}-${NEW_CHART_VERSION}
     '''
 }
 
