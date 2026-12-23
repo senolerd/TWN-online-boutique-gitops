@@ -422,12 +422,6 @@ boolean _isEcrRepoExist(String repoName) {
     return result.toBoolean()
 }
 
-        // elif echo \$output | grep -q 'RepositoryNotFoundException'; then
-        //     echo 'false'
-        // else
-        //     echo \$output
-
-
 def updateGithubHelmChart(){
     sh """ 
         git config --replace-all user.email ${env.CI_BOT_EMAIL}
@@ -439,7 +433,5 @@ def updateGithubHelmChart(){
         sh "git push origin HEAD:${env.GIT_BRANCH.replace("origin/","")}"
     }
 }
-
-
 
 return this

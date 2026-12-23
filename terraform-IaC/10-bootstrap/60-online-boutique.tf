@@ -18,7 +18,7 @@ resource "kubectl_manifest" "online_boutique_helm" {
       }
       source = {
         repoURL        = "oci://${data.aws_caller_identity.current.account_id}.dkr.ecr.${data.terraform_remote_state.infra.outputs.region}.amazonaws.com"
-        path           = "online-boutique"
+        path           = "charts/online-boutique"
         targetRevision = "*"
       }
       syncPolicy = {

@@ -8,6 +8,7 @@ pipeline{
         // Helm chart
         CHART_NAME = "online-boutique"
         CHART_VERSION = "${BOUTIQUE_BRANCH -'v'}"
+        // CHART_VERSION = "${BOUTIQUE_BRANCH -'v'}"
         CHARTS_REPO = "charts"
         // AWS
         AWS_CRED_ID = "aws_devops_cred" //
