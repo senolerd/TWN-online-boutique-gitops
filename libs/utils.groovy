@@ -346,6 +346,7 @@ def helmChartPackAndPush(){
         '''
 
         if (!_isEcrRepoExist(env.CHARTS_REPO) ) {
+                echo "[helmChartPackAndPush] *** Creates ${env.CHARTS_REPO}"
                 sh "aws ecr create-repository --region ${env.AWS_REGION} --repository-name ${CHARTS_REPO}/${CHART_NAME}"
         }
 
