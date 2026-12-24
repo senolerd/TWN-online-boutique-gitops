@@ -1,5 +1,15 @@
 data "aws_caller_identity" "current" {}
 
+resource "kubectl_manifest" "online_boutique_ns" {
+  yaml_body = yamlencode({
+    apiVersion = "v1"
+    kind       = "Namespace"
+    metadata = {
+      name       = "online-boutique"
+    }
+  })
+}
+  
 resource "kubectl_manifest" "online_boutique_helm" {
   depends_on = [ helm_release.argocd ]
   yaml_body = yamlencode({
