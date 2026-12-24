@@ -1,6 +1,5 @@
 # Install Gateway Api CRDs via ArgoCD as sub application of app-of-apps with wave annotation 10
 resource "local_file" "gateway-api-crds-app" {
-  depends_on = [ helm_release.argocd ]
   filename = "${var.argocd-dir}/platform/20-gateway-api-crds.app.yaml"
   content = yamlencode({
     apiVersion = "argoproj.io/v1alpha1"
