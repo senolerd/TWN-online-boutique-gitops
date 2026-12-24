@@ -6,24 +6,24 @@
 #     https://github.com/argoproj/argo-helm/tree/main/charts/argo-cd
 
 resource "helm_release" "argocd" {
-    name = "argocd"
-    repository = "https://argoproj.github.io/argo-helm"
-    chart = "argo-cd"
-    # version = "10.9.2"
-    version = "10.20.13"
-    namespace = "argocd"
-    create_namespace = true
-    wait          = true
-    wait_for_jobs = true
-    timeout       = 600
-    values = [yamlencode({
-        configs = {
-            params = {
-                "server.insecure" = true 
-            }
+  name       = "argocd"
+  repository = "https://argoproj.github.io/argo-helm"
+  chart      = "argo-cd"
+  # version = "10.9.2"
+  version          = "10.20.13"
+  namespace        = "argocd"
+  create_namespace = true
+  wait             = true
+  wait_for_jobs    = true
+  timeout          = 600
+  values = [yamlencode({
+    configs = {
+      params = {
+        "server.insecure" = true
+      }
 
-            cm = {
-                "resource.customizations.health.argoproj.io_Application" = <<-EOT
+      cm = {
+        "resource.customizations.health.argoproj.io_Application" = <<-EOT
                 hs = {}
                 hs.status = "Progressing"
                 hs.message = ""
@@ -36,7 +36,7 @@ resource "helm_release" "argocd" {
                 return hs
                 EOT
 
-                "resource.customizations.health.gateway.networking.k8s.io_Gateway" = <<-EOT
+        "resource.customizations.health.gateway.networking.k8s.io_Gateway" = <<-EOT
                 hs = { status = "Progressing", message = "Waiting for Gateway to be Programmed" }
                 if obj.status ~= nil and obj.status.conditions ~= nil then
                     for _, c in ipairs(obj.status.conditions) do
@@ -50,9 +50,11 @@ resource "helm_release" "argocd" {
                 end
                 return hs
                 EOT
-            }
-        }
-    })]    
+      }
+    }
+  })]
 }
 
 # Those custom health checks will let Argo to track CRD installation state, Gateway Api CRDs in this project.
+
+
