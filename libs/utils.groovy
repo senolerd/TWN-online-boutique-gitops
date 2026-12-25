@@ -90,12 +90,14 @@ def helmChartCreate(){
     sh "rm -rf  ${CHART_DIR} "
     sh "helm create ${CHART_DIR}"
 
-    // Cleaning the new chart
-    dir("${CHART_DIR}") {
 
+    // Cleaning the new chart
+    dir("${CHART_DIR}") 
         // Create new Chart.yaml
-        _createHelmChartYaml(env.APP_VERSION)
+        sh 'rm -rf values.yaml'
         
+        _createHelmChartYaml(env.APP_VERSION)
+
         // Creating templates and values.yaml per service
         for (service in services.entrySet()){ 
             _addServiceVarToValuesYaml(service.value)
