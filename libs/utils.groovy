@@ -87,15 +87,15 @@ def pushImages(){
 def helmChartCreate(){
     echo 'CREATING BOUTIQUE HELM CHART'
     env.CHART_DIR = "${CHART_NAME}-chart"
-    sh "rm -rf  ${CHART_DIR} "
+    sh "rm -rf  ${CHART_DIR}"
     sh "helm create ${CHART_DIR}"
 
 
     // Cleaning the new chart
-    dir("${CHART_DIR}") 
+    dir("${CHART_DIR}") {
         // Create new Chart.yaml
         sh 'rm -rf values.yaml'
-        
+
         _createHelmChartYaml(env.APP_VERSION)
 
         // Creating templates and values.yaml per service
