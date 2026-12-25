@@ -225,7 +225,7 @@ def _createHelmChartYaml(appver){
             description: A Helm chart for Online Boutique Application
             type: application
             appVersion: "${env.APP_VERSION}" 
-            version: "${env.APP_VERSION}" # see if it works out of convention namins\g
+            version: "${env.APP_VERSION}" # see if it works out of convention namings
             """.stripIndent(), 
         encoding: 'UTF-8'
     )
