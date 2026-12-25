@@ -11,7 +11,7 @@ resource "kubectl_manifest" "online_boutique_ns" {
 }
   
 resource "kubectl_manifest" "online_boutique_helm" {
-  depends_on = [ helm_release.argocd ]
+  depends_on = [ helm_release.aws-lbc ]
   yaml_body = yamlencode({
     apiVersion = "argoproj.io/v1alpha1"
     kind       = "Application"
@@ -24,12 +24,12 @@ resource "kubectl_manifest" "online_boutique_helm" {
       project = "default"
       destination = {
         server    = "https://kubernetes.default.svc"
-        namespace = "argocd"
+        namespace = "online-boutique"
       }
       source = {
         repoURL        = "oci://${data.aws_caller_identity.current.account_id}.dkr.ecr.${data.terraform_remote_state.infra.outputs.region}.amazonaws.com"
         path           = "charts/online-boutique"
-        targetRevision = "*"
+        targetRevision = "v0.10.7-20865a4-b83"
       }
       syncPolicy = {
         automated = {
@@ -44,6 +44,7 @@ resource "kubectl_manifest" "online_boutique_helm" {
     }
   })
 }
+
 
 # resource "local_file" "boutique-helm-app" {
 #   filename = "${data.terraform_remote_state.infra.outputs.argocd-dir}/apps/50-boutique-app-${data.terraform_remote_state.infra.outputs.env}.app.yaml"

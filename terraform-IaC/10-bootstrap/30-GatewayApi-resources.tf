@@ -11,6 +11,7 @@ resource "local_file" "platform-gatewayclass-yaml" {
     }
     spec = { controllerName = "gateway.k8s.aws/alb" }
   })
+  depends_on = [ helm_release.aws-lbc ]
 }
 
 resource "local_file" "loadbalancerconfiguration-yaml" {
@@ -26,6 +27,7 @@ resource "local_file" "loadbalancerconfiguration-yaml" {
     }
     spec = { scheme = "internet-facing" }
   })
+  depends_on = [ helm_release.aws-lbc ]
 }
 
 data "aws_acm_certificate" "my-domain" {
@@ -36,8 +38,6 @@ data "aws_acm_certificate" "my-domain" {
 resource "local_file" "gateway-yaml" {
   filename = "${var.argocd-dir}/platform/32-gateway.yaml"
   content = yamlencode({
-
-
     apiVersion = "gateway.networking.k8s.io/v1"
     kind       = "Gateway"
     metadata = {
@@ -79,6 +79,7 @@ resource "local_file" "gateway-yaml" {
       ]
     }
   })
+  depends_on = [ helm_release.aws-lbc ]
 }
 
 
@@ -103,6 +104,7 @@ resource "local_file" "argocd-ui-targetGroupConfiguration" {
       }
     }
   })
+  depends_on = [ helm_release.aws-lbc ]
 }
 
 resource "local_file" "argocd-ui-HTTPRoute" {
@@ -142,4 +144,5 @@ resource "local_file" "argocd-ui-HTTPRoute" {
       ]
     }
   })
+  depends_on = [ helm_release.aws-lbc ]
 }

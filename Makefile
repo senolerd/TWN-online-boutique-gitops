@@ -3,9 +3,8 @@ TARGET = terraform-IaC
 
 help:
 	@printf "\nFollow the numeric order to build; reverse it to tear down.\n\n"
-	@printf "  1 - make infra      : VPC + EKS\n"
-	@printf "  2 - make bootstrap  : Argo CD on EKS\n"
-# 	@printf "  3 - make platform   : root app (platform + apps via Argo CD)\n"
+	@printf "  1 - make infra      : AWS VPC and  EKS\n"
+	@printf "  2 - make bootstrap  : Bootstraps platform w/ ArgoCD, GW Api CRDs, LBC, GW Api recs, Boutique and Grafana \n"
 	@printf "      make clean      : ordered teardown\n\n"
 	@printf "      make argo-password : Get argo admin initial password (after 'aws eks update-kubeconfig')\n"
 	@printf "      make grafana-password : Get grafana admin initial password (after 'aws eks update-kubeconfig')\n"

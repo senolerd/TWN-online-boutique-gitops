@@ -20,10 +20,18 @@ module "eks" {
   hosted_zone_name           = var.hosted_zone_name
 }
 
-resource "terraform_data" "gat_kubeconfig" {
+resource "terraform_data" "get_kubeconfig" {
   depends_on = [ module.eks ]
   provisioner "local-exec" {
     command     = "aws eks update-kubeconfig --region ${module.eks.eks_cluster_region} --name ${module.eks.eks_cluster_name} --kubeconfig eks-kubeconfig "
+    working_dir = "${path.module}/../../"
+  }
+}
+
+resource "terraform_data" "delete_kubeconfig" {
+    provisioner "local-exec" {
+    when = destroy
+    command     = "rm -rf  eks-kubeconfig "
     working_dir = "${path.module}/../../"
   }
 }

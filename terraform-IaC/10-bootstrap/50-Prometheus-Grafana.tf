@@ -35,6 +35,7 @@ resource "local_file" "prometheus-helm-operator-app" {
       }
     }
   })
+  depends_on = [ helm_release.aws-lbc ]
 }
 
 resource "local_file" "prometheus-ui-targetGroupConfiguration" {
