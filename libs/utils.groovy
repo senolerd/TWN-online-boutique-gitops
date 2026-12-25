@@ -94,7 +94,7 @@ def helmChartCreate(){
     // Cleaning the new chart
     dir("${CHART_DIR}") {
         // Create new Chart.yaml
-        sh 'rm -rf values.yaml'
+        sh 'rm -rf values.yaml template/*'
 
         _createHelmChartYaml(env.APP_VERSION)
 
