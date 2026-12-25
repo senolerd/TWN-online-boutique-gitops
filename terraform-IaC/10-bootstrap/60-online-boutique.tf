@@ -11,7 +11,7 @@ resource "kubectl_manifest" "online_boutique_ns" {
 }
   
 resource "kubectl_manifest" "online_boutique_helm" {
-  depends_on = [ helm_release.aws-lbc, kubectl_manifest.gateway_api_crds,  kubectl_manifest.online_boutique_ns ]
+  depends_on = [ helm_release.argocd, helm_release.aws-lbc, kubectl_manifest.gateway_api_crds,  kubectl_manifest.online_boutique_ns ]
   wait = true
   wait_for_rollout = true 
   yaml_body = yamlencode({
@@ -31,7 +31,7 @@ resource "kubectl_manifest" "online_boutique_helm" {
       source = {
         repoURL        = "https://github.com/senolerd/TWN-online-boutique-gitops.git"
         path           = "online-boutique-chart"
-        targetRevision = "HEAD"
+        targetRevision = "move_helm_to_jenkins"
         # repoURL        = "oci://${data.aws_caller_identity.current.account_id}.dkr.ecr.${data.terraform_remote_state.infra.outputs.region}.amazonaws.com/charts"
         # path           = "online-boutique"
         # targetRevision = "0.10.7-20865a4-b83"

@@ -9,7 +9,7 @@ resource "kubectl_manifest" "monitoring_ns" {
 }
 
 resource "kubectl_manifest" "prometheus-helm-operator-app" {
-  depends_on = [ helm_release.aws-lbc, kubectl_manifest.gateway_api_crds, kubectl_manifest.monitoring_ns ]
+  depends_on = [ helm_release.argocd, helm_release.aws-lbc, kubectl_manifest.gateway_api_crds, kubectl_manifest.monitoring_ns ]
   yaml_body = yamlencode({
     apiVersion = "argoproj.io/v1alpha1"
     kind       = "Application"

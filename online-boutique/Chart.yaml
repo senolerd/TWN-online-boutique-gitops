@@ -1,6 +1,0 @@
-apiVersion: v2
-name: online-boutique
-description: A Helm chart for Online Boutique Application
-type: application
-appVersion: "v0.10.7-bb06c41-b84" 
-version: "v0.10.7-bb06c41-b84"
