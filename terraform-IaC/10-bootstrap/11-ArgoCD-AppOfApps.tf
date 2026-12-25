@@ -1,6 +1,4 @@
-####################################################
-#### ArgoCD: Applications for "App of Apps pattern" for applications 
-####################################################
+## ArgoCD: Applications for "App of Apps pattern" for applications 
 
 resource "kubectl_manifest" "app_of_apps" {
   depends_on = [ helm_release.argocd ]

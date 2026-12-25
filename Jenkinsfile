@@ -47,32 +47,32 @@ pipeline{
             } 
         } 
 
-        // stage("Build Images") { 
-        //     steps{  
-        //         script{
-        //             utils.buildImages()
-        //         }
-        //     } 
-        // } 
+        stage("Build Images") { 
+            steps{  
+                script{
+                    utils.buildImages()
+                }
+            } 
+        } 
 
-        // stage("Image CVE Scan") { 
-        //     when { 
-        //         expression { env.CVE_SCAN_ENABLED.toBoolean() } 
-        //     } 
-        //     steps{  
-        //         script{
-        //             utils.cveScan()
-        //         }
-        //     } 
-        // } 
+        stage("Image CVE Scan") { 
+            when { 
+                expression { env.CVE_SCAN_ENABLED.toBoolean() } 
+            } 
+            steps{  
+                script{
+                    utils.cveScan()
+                }
+            } 
+        } 
 
-        // stage("Push images to ECR") { 
-        //     steps{  
-        //         script{
-        //             utils.pushImages()
-        //         }
-        //     } 
-        // } 
+        stage("Push images to ECR") { 
+            steps{  
+                script{
+                    utils.pushImages()
+                }
+            } 
+        } 
 
         stage("Helm chart create and push to repo") { 
             steps{  
@@ -84,13 +84,13 @@ pipeline{
             } 
         } 
 
-        // stage("Helm Chart Version Bump Up") { 
-        //     steps{  
-        //         script{
-        //             utils.updateGithubHelmChart()
-        //         }
-        //     } 
-        // } 
+        stage("Helm Chart Version Bump Up") { 
+            steps{  
+                script{
+                    utils.updateGithubHelmChart()
+                }
+            } 
+        } 
 
     }
 }

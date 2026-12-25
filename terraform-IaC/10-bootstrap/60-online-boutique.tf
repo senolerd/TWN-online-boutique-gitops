@@ -11,7 +11,9 @@ resource "kubectl_manifest" "online_boutique_ns" {
 }
   
 resource "kubectl_manifest" "online_boutique_helm" {
-  depends_on = [ helm_release.aws-lbc ]
+  depends_on = [ helm_release.aws-lbc, kubectl_manifest.gateway_api_crds,  kubectl_manifest.online_boutique_ns ]
+  wait = true
+  wait_for_rollout = true 
   yaml_body = yamlencode({
     apiVersion = "argoproj.io/v1alpha1"
     kind       = "Application"
@@ -27,9 +29,12 @@ resource "kubectl_manifest" "online_boutique_helm" {
         namespace = "online-boutique"
       }
       source = {
-        repoURL        = "oci://${data.aws_caller_identity.current.account_id}.dkr.ecr.${data.terraform_remote_state.infra.outputs.region}.amazonaws.com"
-        path           = "charts/online-boutique"
-        targetRevision = "v0.10.7-20865a4-b83"
+        repoURL        = "https://github.com/senolerd/TWN-online-boutique-gitops.git"
+        path           = "online-boutique-chart"
+        targetRevision = "HEAD"
+        # repoURL        = "oci://${data.aws_caller_identity.current.account_id}.dkr.ecr.${data.terraform_remote_state.infra.outputs.region}.amazonaws.com/charts"
+        # path           = "online-boutique"
+        # targetRevision = "0.10.7-20865a4-b83"
       }
       syncPolicy = {
         automated = {
@@ -67,7 +72,7 @@ resource "kubectl_manifest" "online_boutique_helm" {
 #         targetRevision = "HEAD"
 #       }
 #       destination = {
-#         namespace = "boutique-${data.terraform_remote_state.infra.outputs.env}" # prod
+#         namespace = "online-boutique" # prod
 #         name      = "in-cluster"
 #       }
 #       syncPolicy = {

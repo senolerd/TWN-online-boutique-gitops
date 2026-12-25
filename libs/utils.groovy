@@ -86,9 +86,9 @@ def pushImages(){
 
 def helmChartCreate(){
 
-    echo 'CREATING HELM CHART'
-    sh "rm -rf  ${CHART_NAME}"
-    sh "helm create ${CHART_NAME}"
+    echo 'CREATING BOUTIQUE HELM CHART'
+    sh "rm -rf  ${CHART_NAME}-chart"
+    sh "helm create ${CHART_NAME}-chart"
 
     // Cleaning the new chart
     dir(env.CHART_NAME) {
@@ -354,7 +354,6 @@ def helmChartPackAndPush(){
         //ship the new chart
         sh 'helm push ${CHART_NAME}-${CHART_VERSION}.tgz oci://${ECR_REGISTRY}/${CHARTS_REPO}'
     }
-
     sh ' rm -rf ${CHART_NAME}-${CHART_VERSION}.tgz'
 }
 

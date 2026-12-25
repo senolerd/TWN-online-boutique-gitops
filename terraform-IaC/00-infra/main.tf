@@ -28,10 +28,10 @@ resource "terraform_data" "get_kubeconfig" {
   }
 }
 
-resource "terraform_data" "delete_kubeconfig" {
-    provisioner "local-exec" {
-    when = destroy
-    command     = "rm -rf  eks-kubeconfig "
-    working_dir = "${path.module}/../../"
-  }
-}
+# resource "terraform_data" "delete_kubeconfig" {
+#     provisioner "local-exec" {
+#     when = destroy
+#     command     = "rm -rf eks-kubeconfig "
+#     working_dir = "${path.module}/../../"
+#   }
+# }
