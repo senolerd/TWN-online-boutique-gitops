@@ -85,13 +85,13 @@ def pushImages(){
 }
 
 def helmChartCreate(){
-
     echo 'CREATING BOUTIQUE HELM CHART'
-    sh "rm -rf  ${CHART_NAME}-chart"
-    sh "helm create ${CHART_NAME}-chart"
+    env.CHART_DIR = "${CHART_NAME}-chart"
+    sh "rm -rf  ${CHART_DIR} "
+    sh "helm create ${CHART_DIR}"
 
     // Cleaning the new chart
-    dir(env.CHART_NAME) {
+    dir("${CHART_DIR}") {
 
         // Create new Chart.yaml
         _createHelmChartYaml(env.APP_VERSION)
@@ -225,7 +225,7 @@ def _createHelmChartYaml(appver){
             description: A Helm chart for Online Boutique Application
             type: application
             appVersion: "${env.APP_VERSION}" 
-            version: "${env.CHART_VERSION}"
+            version: "${env.APP_VERSION}" # see if it works out of convention namins\g
             """.stripIndent(), 
         encoding: 'UTF-8'
     )
@@ -330,12 +330,12 @@ def _addRedis(){
 }
 
 def helmChartLinting(){
-  sh 'helm lint ${CHART_NAME}'
+  sh 'helm lint ${CHART_DIR}'
 }
 
 def helmChartPackAndPush(){
     // Package new chart
-    sh 'helm package ${CHART_NAME}'
+    sh 'helm package ${CHART_DIR}'
 
     withCredentials([usernamePassword(credentialsId: 'aws_devops_cred', passwordVariable: 'AWS_SECRET_ACCESS_KEY', usernameVariable: 'AWS_ACCESS_KEY_ID')]) {
         env.AWS_USER_ID = sh(script:'aws sts get-caller-identity --query "Account" --output text', returnStdout: true).trim()
