@@ -94,7 +94,6 @@ def pushImages(){
 }
 
 def helmChartCreate(){
-    echo 
     echo 'CREATING BOUTIQUE HELM CHART'
     env.CHART_DIR = "${CHART_NAME}-chart"
     sh "rm -rf  ${CHART_DIR}"
