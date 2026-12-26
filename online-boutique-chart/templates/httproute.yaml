@@ -23,3 +23,16 @@ spec:
           group: ""
           kind: "Service"
           weight: 1
+
+
+    rules: 
+    - matches:       # <-- Starts at 4 spaces (6th character, right after "- ")
+        - path: 
+            type: "PathPrefix"
+            value: "/"
+      backendRefs:   # <-- Must align directly under "matches:" (6 spaces)
+        - name: frontend
+          port: 8080
+          group: ""
+          kind: "Service"
+          weight: 1

@@ -287,7 +287,7 @@ def _addHttpRoute(){
                     - path: 
                         type: "PathPrefix"
                         value: "/" 
-                    backendRefs:
+                  backendRefs:
                     - name: frontend
                       port: 8080
                       group: ""
