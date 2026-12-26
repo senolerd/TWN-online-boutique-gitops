@@ -320,9 +320,9 @@ def _addRedis(){
                     spec:
                         containers:
                         - name: "redis-cart"
-                        image: "docker.io/redis:latest"
-                        ports:
-                        - containerPort: 6379
+                          image: "docker.io/redis:latest"
+                          ports:
+                          - containerPort: 6379
             ---
             apiVersion: v1
             kind: Service
