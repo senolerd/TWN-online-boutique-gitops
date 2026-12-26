@@ -18,8 +18,8 @@ spec:
             type: "PathPrefix"
             value: "/" 
         backendRefs:
-          - name: frontend
-            port: 8080
-            group: ""
-            kind: "Service"
-            weight: 1
+        - name: frontend
+          port: 8080
+          group: ""
+          kind: "Service"
+          weight: 1

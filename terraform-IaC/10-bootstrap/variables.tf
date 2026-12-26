@@ -3,7 +3,9 @@ variable "argocd-dir" {
   type = string
 }
 
-
+# repoURL        = "https://github.com/senolerd/TWN-online-boutique-gitops.git"
+# path           = "online-boutique-chart"
+# targetRevision = "move_helm_to_jenkins"
 
 
 variable "repourl" {
