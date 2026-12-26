@@ -16,10 +16,10 @@ spec:
     - matches: 
         - path: 
             type: "PathPrefix"
-            value: "/" 
-        backendRefs:
+            value: "/"
+      backendRefs:
         - name: frontend
-          port: 8080
-          group: ""
-          kind: "Service"
-          weight: 1
+            port: 8080
+            group: ""
+            kind: "Service"
+            weight: 1
