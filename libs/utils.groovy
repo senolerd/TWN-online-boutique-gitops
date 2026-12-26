@@ -162,53 +162,53 @@ def _addDeploymentAndServiceTemplate(Map service){
                     spec:
                         containers:
                         - name: "${service.repo}"
-                        image: "{{ .Values.${service.repo}.imguri }}"
-                        ports:
-                        - containerPort: {{ .Values.${service.repo}.port }}
-                        env:
-                        - name: PORT
+                          image: "{{ .Values.${service.repo}.imguri }}"
+                          ports:
+                          - containerPort: {{ .Values.${service.repo}.port }}
+                          env:
+                          - name: PORT
                             value: "{{ .Values.${service.repo}.port }}"
-                        - name: AD_SERVICE_ADDR
+                          - name: AD_SERVICE_ADDR
                             value: "{{ .Values.adservice.name }}:{{ .Values.adservice.port }}"
-                        - name: CART_SERVICE_ADDR
+                          - name: CART_SERVICE_ADDR
                             value: "{{ .Values.cartservice.name }}:{{ .Values.cartservice.port }}"
-                        - name: CHECKOUT_SERVICE_ADDR
+                          - name: CHECKOUT_SERVICE_ADDR
                             value: "{{ .Values.checkoutservice.name }}:{{ .Values.checkoutservice.port }}"
-                        - name: CURRENCY_SERVICE_ADDR
+                          - name: CURRENCY_SERVICE_ADDR
                             value: "{{ .Values.currencyservice.name }}:{{ .Values.currencyservice.port }}"
-                        - name: EMAIL_SERVICE_ADDR
+                          - name: EMAIL_SERVICE_ADDR
                             value: "{{ .Values.emailservice.name }}:{{ .Values.emailservice.port }}"
-                        - name: FRONTEND_SERVICE_ADDR
+                          - name: FRONTEND_SERVICE_ADDR
                             value: "{{ .Values.frontend.name }}:{{ .Values.frontend.port }}"
-                        - name: PAYMENT_SERVICE_ADDR
+                          - name: PAYMENT_SERVICE_ADDR
                             value: "{{ .Values.paymentservice.name }}:{{ .Values.paymentservice.port }}"
-                        - name: PRODUCT_CATALOG_SERVICE_ADDR
+                          - name: PRODUCT_CATALOG_SERVICE_ADDR
                             value: "{{ .Values.productcatalogservice.name }}:{{ .Values.productcatalogservice.port }}" 
-                        - name: RECOMMENDATION_SERVICE_ADDR
+                          - name: RECOMMENDATION_SERVICE_ADDR
                             value: "{{ .Values.recommendationservice.name }}:{{ .Values.recommendationservice.port }}" 
-                        - name: SHIPPING_SERVICE_ADDR
+                          - name: SHIPPING_SERVICE_ADDR
                             value: "{{ .Values.shippingservice.name }}:{{ .Values.shippingservice.port }}" 
-                        - name: SHOPPING_ASSISTANT_SERVICE_ADDR
+                          - name: SHOPPING_ASSISTANT_SERVICE_ADDR
                             value: "null"                        
-                        - name: REDIS_ADDR
+                          - name: REDIS_ADDR
                             value: "redis-cart:6379"
-                        - name: ENV_PLATFORM
+                          - name: ENV_PLATFORM
                             value: "aws"
-                        - name: ENABLE_SHOPPING_ASSISTANT
+                          - name: ENABLE_SHOPPING_ASSISTANT
                             value: "false"
-                        - name: DISABLE_PROFILER
+                          - name: DISABLE_PROFILER
                             value: "1"
-                        - name: DISABLE_TRACING
+                          - name: DISABLE_TRACING
                             value: "1"
-                        - name: DISABLE_DEBUGGER
+                          - name: DISABLE_DEBUGGER
                             value: "1"
-                        - name: REGION
+                          - name: REGION
                             value: "us-east-1"
-                        - name: PROJECT_ID
+                          - name: PROJECT_ID
                             value: "hello1"
-                        - name: GCP_PROJECT
+                          - name: GCP_PROJECT
                             value: "hello2"
-                        - name: GOOGLE_CLOUD_PROJECT
+                          - name: GOOGLE_CLOUD_PROJECT
                             value: "hello3"
             ---
             apiVersion: v1
