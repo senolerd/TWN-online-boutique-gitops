@@ -8,7 +8,7 @@ spec:
     replicas: {{ .Values.recommendationservice.replica }}
     selector:
         matchLabels:
-        app: "recommendationservice"
+            app: "recommendationservice"
 template:
     metadata:
         labels:

@@ -8,7 +8,7 @@ spec:
     replicas: {{ .Values.frontend.replica }}
     selector:
         matchLabels:
-        app: "frontend"
+            app: "frontend"
 template:
     metadata:
         labels:

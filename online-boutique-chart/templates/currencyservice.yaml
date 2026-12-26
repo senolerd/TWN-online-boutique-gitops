@@ -8,7 +8,7 @@ spec:
     replicas: {{ .Values.currencyservice.replica }}
     selector:
         matchLabels:
-        app: "currencyservice"
+            app: "currencyservice"
 template:
     metadata:
         labels:

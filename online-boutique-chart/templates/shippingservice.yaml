@@ -8,7 +8,7 @@ spec:
     replicas: {{ .Values.shippingservice.replica }}
     selector:
         matchLabels:
-        app: "shippingservice"
+            app: "shippingservice"
 template:
     metadata:
         labels:

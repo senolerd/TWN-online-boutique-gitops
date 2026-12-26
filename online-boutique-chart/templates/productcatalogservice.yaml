@@ -8,7 +8,7 @@ spec:
     replicas: {{ .Values.productcatalogservice.replica }}
     selector:
         matchLabels:
-        app: "productcatalogservice"
+            app: "productcatalogservice"
 template:
     metadata:
         labels:

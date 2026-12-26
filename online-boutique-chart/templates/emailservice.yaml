@@ -8,7 +8,7 @@ spec:
     replicas: {{ .Values.emailservice.replica }}
     selector:
         matchLabels:
-        app: "emailservice"
+            app: "emailservice"
 template:
     metadata:
         labels:

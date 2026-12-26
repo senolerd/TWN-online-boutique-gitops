@@ -8,7 +8,7 @@ spec:
     replicas: {{ .Values.cartservice.replica }}
     selector:
         matchLabels:
-        app: "cartservice"
+            app: "cartservice"
 template:
     metadata:
         labels:
