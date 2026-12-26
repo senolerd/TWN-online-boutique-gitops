@@ -2,5 +2,5 @@ apiVersion: v2
 name: online-boutique
 description: A Helm chart for Online Boutique Application
 type: application
-appVersion: "v0.10.7-7d204ea-b95" 
-version: "v0.10.7-7d204ea-b95" # see if it works out of convention namings
+appVersion: "v0.10.7-0ac0ca0-b96" 
+version: "v0.10.7-0ac0ca0-b96" # see if it works out of convention namings
