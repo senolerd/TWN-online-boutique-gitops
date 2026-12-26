@@ -2,3 +2,21 @@ variable "argocd-dir" {
   description = "ArgoCD apps yaml file landing directory created at platform module"
   type = string
 }
+
+
+
+
+variable "repourl" {
+  type = string
+  description = "Git Repo address for helm chart"
+}
+
+variable "repopath" {
+  type = string
+  description = "Git Repo path at the address of repourl for helm chart"
+}
+
+variable "reporevision" {
+  type = string
+  description = "Git Repo branch at the address of repourl for helm chart"
+}

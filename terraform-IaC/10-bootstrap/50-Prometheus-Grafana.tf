@@ -44,6 +44,8 @@ resource "kubectl_manifest" "prometheus-helm-operator-app" {
       }
     }
   })
+  wait = true
+  wait_for_rollout = true
 }
 
 # resource "local_file" "prometheus-helm-operator-app" {
