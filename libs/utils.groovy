@@ -333,8 +333,8 @@ def _addRedis(){
                     app: "redis-cart"
                 ports:
                 - protocol: TCP
-                port: 6379
-                targetPort: 6379
+                  targetPort: 6379
+                  port: 6379
             """.stripIndent(), 
         encoding: 'UTF-8'
     )
