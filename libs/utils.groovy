@@ -16,6 +16,12 @@ def __init__() {
     env.APP_VERSION = "${BOUTIQUE_BRANCH.replace('/','-')}-${GIT_COMMIT[0..6]}-b${BUILD_NUMBER}"
     env.CHART_VERSION = "${env.APP_VERSION}"
 
+    // Setting dependent environment variables upon given AWS credentials
+    withCredentials([usernamePassword(credentialsId: 'aws_devops_cred', passwordVariable: 'AWS_SECRET_ACCESS_KEY', usernameVariable: 'AWS_ACCESS_KEY_ID')]) {
+        env.AWS_USER_ID = sh(script:'aws sts get-caller-identity --query "Account" --output text', returnStdout: true).trim()
+        env.ECR_REGISTRY = "${AWS_USER_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+    }
+
     // Apply image uri to service object 
     for (service in services.entrySet()){
         services[service.key].imguri = "${ECR_REGISTRY}/${service.value.repo}:${env.APP_VERSION}"
@@ -36,8 +42,6 @@ def buildImages(){
     ecrLogin()
     
     for (service in services.entrySet()){
-        // services[service.key].imguri = "${ECR_REGISTRY}/${service.value.repo}:${env.APP_VERSION}"
-
         dir("${WORKSPACE}/microservices-demo/src/$service.value.srcDir"){
 
             // small fixes per APIs if needed
@@ -64,8 +68,6 @@ def ecrLogin(){
     // "env.AWS_USER_ID" and "env.ECR_REGISTRY" are defined here, too with registry login
     echo "ecrLogin"
     withCredentials([usernamePassword(credentialsId: 'aws_devops_cred', passwordVariable: 'AWS_SECRET_ACCESS_KEY', usernameVariable: 'AWS_ACCESS_KEY_ID')]) {
-        env.AWS_USER_ID = sh(script:'aws sts get-caller-identity --query "Account" --output text', returnStdout: true).trim()
-        env.ECR_REGISTRY = "${AWS_USER_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
         echo "CALLER ID: $AWS_USER_ID"
         sh '''
             aws ecr get-login-password \
@@ -348,9 +350,6 @@ def helmChartPackAndPush(){
     sh 'helm package ${CHART_DIR}'
 
     withCredentials([usernamePassword(credentialsId: 'aws_devops_cred', passwordVariable: 'AWS_SECRET_ACCESS_KEY', usernameVariable: 'AWS_ACCESS_KEY_ID')]) {
-        env.AWS_USER_ID = sh(script:'aws sts get-caller-identity --query "Account" --output text', returnStdout: true).trim()
-        env.ECR_REGISTRY = "${AWS_USER_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
-
         sh '''
             aws ecr get-login-password \
             --region $AWS_REGION | helm registry login --username AWS --password-stdin ${AWS_USER_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com
