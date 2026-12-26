@@ -1,8 +1,3 @@
-def __init__() {
-    env.APP_VERSION = "${BOUTIQUE_BRANCH.replace('/','-')}-${GIT_COMMIT[0..6]}-b${BUILD_NUMBER}"
-    env.CHART_VERSION = "${env.APP_VERSION}"
-}
-
 services = [
     adservice:[repo: "adservice", srcDir: "adservice", port: 9555, rep: 1],
     cartservice:[repo: "cartservice", srcDir: "cartservice/src", port: 7070, rep: 1],
@@ -17,6 +12,18 @@ services = [
     // shoppingassistantservice:[repo: "shoppingassistantservice", srcDir: "shoppingassistantservice", port: 8080, rep: 1] Asking google's alloydb (postgre)
 ]
 
+def __init__() {
+    env.APP_VERSION = "${BOUTIQUE_BRANCH.replace('/','-')}-${GIT_COMMIT[0..6]}-b${BUILD_NUMBER}"
+    env.CHART_VERSION = "${env.APP_VERSION}"
+
+    // Apply image uri to service object 
+    for (service in services.entrySet()){
+        services[service.key].imguri = "${ECR_REGISTRY}/${service.value.repo}:${env.APP_VERSION}"
+    }
+}
+
+
+
 def pullProjectSource(){
   // A fresh start
     sh'''
@@ -29,7 +36,7 @@ def buildImages(){
     ecrLogin()
     
     for (service in services.entrySet()){
-        services[service.key].imguri = "${ECR_REGISTRY}/${service.value.repo}:${env.APP_VERSION}"
+        // services[service.key].imguri = "${ECR_REGISTRY}/${service.value.repo}:${env.APP_VERSION}"
 
         dir("${WORKSPACE}/microservices-demo/src/$service.value.srcDir"){
 
@@ -85,6 +92,7 @@ def pushImages(){
 }
 
 def helmChartCreate(){
+    echo 
     echo 'CREATING BOUTIQUE HELM CHART'
     env.CHART_DIR = "${CHART_NAME}-chart"
     sh "rm -rf  ${CHART_DIR}"
@@ -358,8 +366,6 @@ def helmChartPackAndPush(){
     }
     sh ' rm -rf ${CHART_NAME}-${CHART_VERSION}.tgz'
 }
-
-
 
 def cveScan(){
 
