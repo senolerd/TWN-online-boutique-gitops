@@ -24,7 +24,7 @@ def __init__() {
 
     // Apply image uri to service object 
     for (service in services.entrySet()){
-        services[service.key].imguri = "${ECR_REGISTRY}/${service.value.repo}:${env.APP_VERSION}"
+        services[service.key].imguri = "${env.ECR_REGISTRY}/${service.value.repo}:${env.APP_VERSION}"
     }
 }
 
@@ -65,9 +65,9 @@ def _minorPatches(service){
 }
 
 def ecrLogin(){
-    // "env.AWS_USER_ID" and "env.ECR_REGISTRY" are defined here, too with registry login
     echo "ecrLogin"
     withCredentials([usernamePassword(credentialsId: 'aws_devops_cred', passwordVariable: 'AWS_SECRET_ACCESS_KEY', usernameVariable: 'AWS_ACCESS_KEY_ID')]) {
+        // env.AWS_USER_ID = sh(script:'aws sts get-caller-identity --query "Account" --output text', returnStdout: true).trim()
         echo "CALLER ID: $AWS_USER_ID"
         sh '''
             aws ecr get-login-password \
@@ -350,6 +350,8 @@ def helmChartPackAndPush(){
     sh 'helm package ${CHART_DIR}'
 
     withCredentials([usernamePassword(credentialsId: 'aws_devops_cred', passwordVariable: 'AWS_SECRET_ACCESS_KEY', usernameVariable: 'AWS_ACCESS_KEY_ID')]) {
+        // env.AWS_USER_ID = sh(script:'aws sts get-caller-identity --query "Account" --output text', returnStdout: true).trim()
+        // env.ECR_REGISTRY = "${AWS_USER_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
         sh '''
             aws ecr get-login-password \
             --region $AWS_REGION | helm registry login --username AWS --password-stdin ${AWS_USER_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com
