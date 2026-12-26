@@ -145,7 +145,7 @@ def _addDeploymentAndServiceTemplate(Map service){
                 replicas: {{ .Values.${service.repo}.replica }}
                 selector:
                     matchLabels:
-                    app: "${service.repo}"
+                        app: "${service.repo}"
             template:
                 metadata:
                     labels:
