@@ -5,11 +5,10 @@ pipeline{
         // Boutique Source
         BOUTIQUE_REPO = "https://github.com/GoogleCloudPlatform/microservices-demo.git"
         BOUTIQUE_BRANCH = "v0.10.7"
-        // Helm chart
+        
+        // Helm chart (should match with the variable in terraform)
         CHART_NAME = "online-boutique"
-       
-        // CHART_VERSION = "${BOUTIQUE_BRANCH -'v'}"
-        CHARTS_REPO = "charts"
+        
         // AWS
         AWS_CRED_ID = "aws_devops_cred" //
         AWS_REGION = "us-east-1"
@@ -28,6 +27,7 @@ pipeline{
         CVE_SCAN_REPORT_FORMAT = "json"
         CVE_USE_VULNERABLE_IMAGE = false // "true" for pipeline testing, "false" for normal operation
     }
+
     stages{
         stage("init") { 
             steps{  
@@ -79,7 +79,6 @@ pipeline{
                 script{
                     utils.helmChartCreate() // creates new chart
                     utils.helmChartLinting() // new chart linting
-                    utils.helmChartPackAndPush() // Pushing helm package to oci://ECR 
                 }
             } 
         } 

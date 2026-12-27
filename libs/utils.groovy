@@ -28,8 +28,6 @@ def __init__() {
     }
 }
 
-
-
 def pullProjectSource(){
   // A fresh start
     sh'''
@@ -94,14 +92,17 @@ def pushImages(){
 }
 
 def helmChartCreate(){
-    echo 'CREATING BOUTIQUE HELM CHART'
+    echo 'CREATING BOUTIQUE HELM CHART STRUCTURE'
     env.CHART_DIR = "${CHART_NAME}-chart"
-    sh "rm -rf  ${CHART_DIR}"
+
+    sh """
+        rm -rf ${env.CHART_DIR}
+        mkdir -p ${env.CHART_DIR}
+    """
     sh "helm create ${CHART_DIR}"
 
-
     // Cleaning the new chart
-    dir("${CHART_DIR}") {
+    dir("${env.CHART_DIR}") {
         // Create new Chart.yaml
         sh 'rm -rf values.yaml templates/*'
 
@@ -281,7 +282,7 @@ def _addHttpRoute(){
                     - group: "gateway.networking.k8s.io"
                       kind : "Gateway"
                       name : "${env.K8S_GATEWAY}"
-                      namespace: "gateway-system"
+                      namespace: "kube-system"
                 rules: 
                 - matches: 
                     - path: 
@@ -342,29 +343,6 @@ def _addRedis(){
 
 def helmChartLinting(){
   sh 'helm lint ${CHART_DIR}'
-}
-
-def helmChartPackAndPush(){
-    // Package new chart
-    sh 'helm package ${CHART_DIR}'
-
-    withCredentials([usernamePassword(credentialsId: 'aws_devops_cred', passwordVariable: 'AWS_SECRET_ACCESS_KEY', usernameVariable: 'AWS_ACCESS_KEY_ID')]) {
-        // env.AWS_USER_ID = sh(script:'aws sts get-caller-identity --query "Account" --output text', returnStdout: true).trim()
-        // env.ECR_REGISTRY = "${AWS_USER_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
-        sh '''
-            aws ecr get-login-password \
-            --region $AWS_REGION | helm registry login --username AWS --password-stdin ${AWS_USER_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com
-        '''
-
-        if (!_isEcrRepoExist("${CHARTS_REPO}/${CHART_NAME}") ) {
-                echo "[helmChartPackAndPush] *** Creates ${env.CHARTS_REPO}"
-                sh "aws ecr create-repository --region ${env.AWS_REGION} --repository-name ${CHARTS_REPO}/${CHART_NAME}"
-        }
-
-        //ship the new chart
-        sh 'helm push ${CHART_NAME}-${CHART_VERSION}.tgz oci://${ECR_REGISTRY}/${CHARTS_REPO}'
-    }
-    sh ' rm -rf ${CHART_NAME}-${CHART_VERSION}.tgz'
 }
 
 def cveScan(){

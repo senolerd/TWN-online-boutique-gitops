@@ -1,11 +1,9 @@
-data "aws_caller_identity" "current" {}
-
 resource "kubectl_manifest" "online_boutique_ns" {
   yaml_body = yamlencode({
     apiVersion = "v1"
     kind       = "Namespace"
     metadata = {
-      name       = "online-boutique"
+      name       = data.terraform_remote_state.infra.outputs.chart_name
     }
   })
 }
@@ -18,7 +16,7 @@ resource "kubectl_manifest" "online_boutique_helm" {
     apiVersion = "argoproj.io/v1alpha1"
     kind       = "Application"
     metadata = {
-      name       = "online-boutique"
+      name       = data.terraform_remote_state.infra.outputs.chart_name
       namespace  = "argocd"
       finalizers = ["resources-finalizer.argocd.argoproj.io"]
     }
@@ -26,16 +24,14 @@ resource "kubectl_manifest" "online_boutique_helm" {
       project = "default"
       destination = {
         server    = "https://kubernetes.default.svc"
-        namespace = "online-boutique"
+        namespace = data.terraform_remote_state.infra.outputs.chart_name
       }
       source = {
-        repoURL        = "https://github.com/senolerd/TWN-online-boutique-gitops.git"
-        path           = "online-boutique-chart"
-        targetRevision = "move_helm_to_jenkins"
-        # repoURL        = "oci://${data.aws_caller_identity.current.account_id}.dkr.ecr.${data.terraform_remote_state.infra.outputs.region}.amazonaws.com/charts"
-        # path           = "online-boutique"
-        # targetRevision = "0.10.7-20865a4-b83"
+        repoURL        = data.terraform_remote_state.infra.outputs.repo_url
+        path           = "${data.terraform_remote_state.infra.outputs.chart_name}-chart"
+        targetRevision = data.terraform_remote_state.infra.outputs.repo_revision
       }
+
       syncPolicy = {
         automated = {
           prune    = true

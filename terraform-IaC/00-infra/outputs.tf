@@ -33,3 +33,15 @@ output "eks_cluster_region" {
 output "hosted_zone_name" {
   value = var.hosted_zone_name
 }
+
+output "repo_url" {
+  value = module.eks.repo_url
+}
+
+output "repo_path" {
+  value = module.eks.repo_path
+}
+
+output "repo_revision" {
+  value = var.repo_revision
+}

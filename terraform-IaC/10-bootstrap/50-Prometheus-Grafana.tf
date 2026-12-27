@@ -14,7 +14,7 @@ resource "kubectl_manifest" "prometheus-helm-operator-app" {
     apiVersion = "argoproj.io/v1alpha1"
     kind       = "Application"
     metadata = {
-      name      = "prometheus-app-${data.terraform_remote_state.infra.outputs.env}-tf"
+      name      = "prometheus-app-tf"
       namespace = "argocd"
       annotations = {
         "argocd.argoproj.io/sync-wave" = "50"
@@ -59,7 +59,7 @@ resource "kubectl_manifest" "prometheus-ui-targetGroupConfiguration" {
       annotations = { "argocd.argoproj.io/sync-wave" = "51" }
     }
     spec = {
-      targetReference = { name = "prometheus-app-${data.terraform_remote_state.infra.outputs.env}-tf-grafana" }
+      targetReference = { name = "prometheus-app-tf-grafana" }
       defaultConfiguration = {
         targetType        = "ip"
         healthCheckConfig = { healthCheckPath = "/healthz" }

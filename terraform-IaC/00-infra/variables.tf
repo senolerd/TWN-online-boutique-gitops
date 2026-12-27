@@ -26,3 +26,21 @@ variable "hosted_zone_name" {
   type = string
   default = "did-you-forgot-to-change-me.com"
 }
+
+
+
+// helm
+variable "repo_url" {
+  type = string
+  description = "Git Repo address for helm chart"
+}
+
+variable "chart_name" {
+  type = string
+  description = "Chart directory path for helm chart"
+}
+
+variable "repo_revision" {
+  type = string
+  description = "Git Repo branch at the address of repourl for helm chart"
+}
