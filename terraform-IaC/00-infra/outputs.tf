@@ -35,11 +35,11 @@ output "hosted_zone_name" {
 }
 
 output "repo_url" {
-  value = module.eks.repo_url
+  value = var.repo_url
 }
 
-output "repo_path" {
-  value = module.eks.repo_path
+output "chart_name" {
+  value = var.chart_name
 }
 
 output "repo_revision" {
