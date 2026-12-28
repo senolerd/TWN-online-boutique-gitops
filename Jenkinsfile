@@ -29,7 +29,7 @@ pipeline{
     }
 
     stages{
-        stage("init (${BOUTIQUE_BRANCH})") { 
+        stage("init (${env.BOUTIQUE_BRANCH})") { 
             steps{  
                 script{
                     echo "init for Boutique ${BOUTIQUE_BRANCH} has started" 
