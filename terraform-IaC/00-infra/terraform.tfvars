@@ -24,5 +24,5 @@ hosted_zone_name = "senolerd.xyz"
 # Helm variables for Boutique chart be will landed
 repo_url      = "https://github.com/senolerd/TWN-online-boutique-gitops.git"
 chart_name     = "online-boutique"
-repo_revision = "move_helm_to_jenkins" // branch
+repo_revision = "main" // branch
 

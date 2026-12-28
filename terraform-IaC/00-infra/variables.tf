@@ -27,9 +27,7 @@ variable "hosted_zone_name" {
   default = "did-you-forgot-to-change-me.com"
 }
 
-
-
-// helm
+// Those variables below are for 10-bootstrap layer. I put them here for practicality purpose.
 variable "repo_url" {
   type = string
   description = "Git Repo address for helm chart"

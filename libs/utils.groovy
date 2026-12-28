@@ -48,6 +48,7 @@ def buildImages(){
             // comment out party ruiner arg
             sh  """
                     sed -i 's/^ARG BUILDPLATFORM.*/# &/' Dockerfile
+                    sed -i 's/^ARG TARGETPLATFORM.*/# &/' Dockerfile 
                     podman build -t ${service.value.imguri} --label "SCM_VERSION=${BOUTIQUE_BRANCH}" . 
                     podman image prune -f
                 """
@@ -347,47 +348,46 @@ def helmChartLinting(){
 
 def cveScan(){
 
-    for (service in services.entrySet()){
-        String reportFile = "${service.value.repo}-${env.APP_VERSION}_cve_scan_result.${env.CVE_SCAN_REPORT_FORMAT}"
+        for (service in services.entrySet()) {
+            String reportFile = "${service.value.repo}-${env.APP_VERSION}_cve_scan_result.${env.CVE_SCAN_REPORT_FORMAT}"
 
-        services[service.key].cveScanPassed = sh( returnStatus: true, script:"""
-            podman run --rm \
-            --security-opt label=disable \
-            -v /run/user/\$(id -u)/podman/podman.sock:/run/podman/podman.sock \
-            -v trivy-cache:/root/.cache \
-            docker.io/aquasec/trivy:latest image \
-            --image-src podman --format ${env.CVE_SCAN_REPORT_FORMAT} \
-            --podman-host /run/podman/podman.sock \
-            --severity ${env.CVE_SEVERITY} --exit-code 1 --ignore-unfixed \
-            ${service.value.imguri} > ${reportFile}
-        """) == 0
+            services[service.key].cveScanPassed = sh( returnStatus: true, script:"""
+                podman run --rm \
+                --security-opt label=disable \
+                -v /run/user/\$(id -u)/podman/podman.sock:/run/podman/podman.sock \
+                -v trivy-cache:/root/.cache \
+                docker.io/aquasec/trivy:latest image \
+                --image-src podman --format ${env.CVE_SCAN_REPORT_FORMAT} \
+                --podman-host /run/podman/podman.sock \
+                --severity ${env.CVE_SEVERITY} --exit-code 1 --ignore-unfixed \
+                ${service.value.imguri} > ${reportFile}
+            """) == 0
 
-        archiveArtifacts artifacts: reportFile, allowEmptyArchive: true
-    }
-
-    def failed_scan_list = []
-
-    for (service in services.entrySet()){
-        if (!services[service.key].cveScanPassed){ 
-            failed_scan_list.add(service.key)
-            echo ">>> Image scan failed: ${service.value.imguri}"
+            archiveArtifacts artifacts: reportFile, allowEmptyArchive: true
         }
-    }
+        
+        def failed_scan_list = []
 
-    if ( failed_scan_list.size() > 0 && !env.CVE_USE_VULNERABLE_IMAGE.toBoolean() ) { 
-        error("Pipeline is stopped because of failed CVE scan${failed_scan_list.size() > 1 ? 's.':'.'}")
-    }
+        for (service in services.entrySet()){
+            if (!services[service.key].cveScanPassed){ 
+                failed_scan_list.add(service.key)
+                echo ">>> Image scan failed: ${service.value.imguri}"
+            }
+        }
 
-    if ( env.CVE_USE_VULNERABLE_IMAGE.toBoolean()) {
-        echo """
-            ******************************************************************
-            *                                                                *
-            *                     !!!! CAUTION  !!!!                         *
-            *       THE BUILD IS CONTINUE WITH VULNERABLE IMAGE${failed_scan_list.size() > 1 ? 'S.':'. '}            *
-            *                                                                *
-            ******************************************************************
-        """
-    }
+        if (failed_scan_list.size() > 0 && !env.CVE_USE_VULNERABLE_IMAGE.toBoolean()) { 
+            error("Pipeline is stopped because of failed CVE scan${failed_scan_list.size() > 1 ? 's.':'.'}")
+        } else if (failed_scan_list.size() > 0 && !env.CVE_USE_VULNERABLE_IMAGE.toBoolean()) {
+            echo """
+                ******************************************************************
+                *                                                                *
+                *                     !!!! CAUTION  !!!!                         *
+                *       THE BUILD WILL CONTINUE WITH VULNERABLE IMAGE${failed_scan_list.size() > 1 ? 'S.':'. '}            *
+                *                                                                *
+                ******************************************************************
+            """
+        }
+
 }
 
 boolean _isEcrRepoExist(String repoName) {  
