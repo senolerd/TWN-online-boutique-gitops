@@ -4,7 +4,7 @@ pipeline{
     environment{
         // Boutique Source
         BOUTIQUE_REPO = "https://github.com/GoogleCloudPlatform/microservices-demo.git"
-        BOUTIQUE_BRANCH = "v0.10.7"
+        BOUTIQUE_BRANCH = "v0.10.8"
         
         // Helm chart (should match with the variable in terraform)
         CHART_NAME = "online-boutique"
