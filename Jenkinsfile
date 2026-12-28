@@ -22,14 +22,14 @@ pipeline{
         CI_BOT_COMMIT_SIGN = "[skip ci]" // (?s).*\[skip ci\].*
 
         // Trivy CVE scanner
-        CVE_SCAN_ENABLED = false
+        CVE_SCAN_ENABLED = true
         CVE_SEVERITY = "HIGH,CRITICAL" // "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
         CVE_SCAN_REPORT_FORMAT = "json"
         CVE_USE_VULNERABLE_IMAGE = false // "true" for pipeline testing, "false" for normal operation
     }
 
     stages{
-        stage("init") { 
+        stage("init (${BOUTIQUE_BRANCH})") { 
             steps{  
                 script{
                     echo "init for Boutique ${BOUTIQUE_BRANCH} has started" 
