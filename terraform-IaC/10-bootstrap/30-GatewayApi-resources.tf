@@ -9,7 +9,6 @@ resource "kubectl_manifest" "platform-gatewayclass" {
     kind       = "GatewayClass"
     metadata = {
       name        = "aws-alb-gc"
-      annotations = { "argocd.argoproj.io/sync-wave" = "30" }
     }
     spec = { controllerName = "gateway.k8s.aws/alb" }
   })
@@ -25,7 +24,6 @@ resource "kubectl_manifest" "loadbalancerconfiguration" {
     metadata = {
       name        = "public-alb-config"
       namespace   = "kube-system"
-      annotations = { "argocd.argoproj.io/sync-wave" = "31" }
     }
     spec = { scheme = "internet-facing" }
   })
@@ -47,7 +45,6 @@ resource "kubectl_manifest" "gateway" {
       name      = "public-gw"
       namespace = "kube-system"
       annotations = {
-        "argocd.argoproj.io/sync-wave" = "32"
         # "alb.ingress.kubernetes.io/scheme" =  "internet-facing" # done at LoadBalancerConfiguration
         "alb.ingress.kubernetes.io/certificate-arn" = "${data.aws_acm_certificate.my-domain.arn}"
         "alb.ingress.kubernetes.io/ssl-redirect"    = "443" # Auto redirect all domains to TLS... meh.. i don't know
@@ -94,7 +91,6 @@ resource "kubectl_manifest" "argocd-ui-targetGroupConfiguration" {
     metadata = {
       name        = "argocd-tgc"
       namespace   = "argocd"
-      annotations = { "argocd.argoproj.io/sync-wave" = "33" }
     }
     spec = {
       targetReference = { name = "argocd-server" }
@@ -116,7 +112,6 @@ resource "kubectl_manifest" "argocd-ui-HTTPRoute" {
     metadata = {
       name        = "argocd-httproute"
       namespace   = "argocd"
-      annotations = { "argocd.argoproj.io/sync-wave" = "34" }
 
     }
     spec = {

@@ -16,9 +16,6 @@ resource "kubectl_manifest" "prometheus-helm-operator-app" {
     metadata = {
       name      = "prometheus-app-tf"
       namespace = "argocd"
-      annotations = {
-        "argocd.argoproj.io/sync-wave" = "50"
-      }
       finalizers = [ "resources-finalizer.argocd.argoproj.io" ]
     }
     spec = {
@@ -56,7 +53,6 @@ resource "kubectl_manifest" "prometheus-ui-targetGroupConfiguration" {
     metadata = {
       name        = "prometheus-tgc"
       namespace   = "monitoring"
-      annotations = { "argocd.argoproj.io/sync-wave" = "51" }
     }
     spec = {
       targetReference = { name = "prometheus-app-tf-grafana" }
@@ -77,7 +73,6 @@ resource "kubectl_manifest" "prometheus-HTTPRoute" {
     kind       = "HTTPRoute"
     metadata = {
       name        = "grafana-${data.terraform_remote_state.infra.outputs.env}"
-      annotations = { "argocd.argoproj.io/sync-wave" = "52" }
       namespace = "monitoring"
     }
     spec = {

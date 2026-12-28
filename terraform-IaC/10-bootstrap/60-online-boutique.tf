@@ -45,3 +45,11 @@ resource "kubectl_manifest" "online_boutique_helm" {
     }
   })
 }
+
+output "Grafana_Address" {
+  value = "https://grafana.${data.terraform_remote_state.infra.outputs.hosted_zone_name}"
+}
+
+output "ArgoCD_Address" {
+  value = "https://argocd.${data.terraform_remote_state.infra.outputs.hosted_zone_name}"
+}

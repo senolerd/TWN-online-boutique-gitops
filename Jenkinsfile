@@ -74,7 +74,7 @@ pipeline{
             } 
         } 
 
-        stage("Helm chart create and push to ECR repo") { 
+        stage("Helm chart creation") { 
             steps{  
                 script{
                     utils.helmChartCreate() // creates new chart
