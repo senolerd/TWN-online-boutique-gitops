@@ -13,7 +13,8 @@ services = [
 ]
 
 def __init__() {
-    env.APP_VERSION = "${BOUTIQUE_BRANCH.replace('/','-')}-${GIT_COMMIT[0..6]}-b${BUILD_NUMBER}"
+    // env.APP_VERSION = "${BOUTIQUE_BRANCH.replace('/','-')}-${GIT_COMMIT[0..6]}-b${BUILD_NUMBER}"
+    env.APP_VERSION = "${BOUTIQUE_BRANCH.replace('/','-')}-${GIT_COMMIT[0..6]}"
     env.CHART_VERSION = "${env.APP_VERSION}"
 
     // Setting dependent environment variables upon given AWS credentials
@@ -347,6 +348,7 @@ def helmChartLinting(){
 }
 
 def cveScan(){
+        sh 'rm -rf *cve_scan_result.json'
 
         for (service in services.entrySet()) {
             String reportFile = "${service.value.repo}-${env.APP_VERSION}_cve_scan_result.${env.CVE_SCAN_REPORT_FORMAT}"
@@ -365,7 +367,7 @@ def cveScan(){
 
             archiveArtifacts artifacts: reportFile, allowEmptyArchive: true
         }
-        
+
         def failed_scan_list = []
 
         for (service in services.entrySet()){
@@ -377,12 +379,12 @@ def cveScan(){
 
         if (failed_scan_list.size() > 0 && !env.CVE_USE_VULNERABLE_IMAGE.toBoolean()) { 
             error("Pipeline is stopped because of failed CVE scan${failed_scan_list.size() > 1 ? 's.':'.'}")
-        } else if (failed_scan_list.size() > 0 && !env.CVE_USE_VULNERABLE_IMAGE.toBoolean()) {
+        } else if (failed_scan_list.size() > 0 && env.CVE_USE_VULNERABLE_IMAGE.toBoolean()) {
             echo """
                 ******************************************************************
                 *                                                                *
                 *                     !!!! CAUTION  !!!!                         *
-                *       THE BUILD WILL CONTINUE WITH VULNERABLE IMAGE${failed_scan_list.size() > 1 ? 'S.':'. '}            *
+                *       THE BUILD WILL CONTINUE WITH VULNERABLE IMAGE${failed_scan_list.size() > 1 ? 'S.':'. '}          *
                 *                                                                *
                 ******************************************************************
             """

@@ -25,7 +25,7 @@ pipeline{
         CVE_SCAN_ENABLED = true
         CVE_SEVERITY = "HIGH,CRITICAL" // "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
         CVE_SCAN_REPORT_FORMAT = "json"
-        CVE_USE_VULNERABLE_IMAGE = false // "true" for pipeline testing, "false" for normal operation
+        CVE_USE_VULNERABLE_IMAGE = true // "true" for pipeline testing, "false" for normal operation
     }
 
     stages{
@@ -66,13 +66,13 @@ pipeline{
             } 
         } 
 
-        stage("Push images to ECR") { 
-            steps{  
-                script{
-                    utils.pushImages()
-                }
-            } 
-        } 
+        // stage("Push images to ECR") { 
+        //     steps{  
+        //         script{
+        //             utils.pushImages()
+        //         }
+        //     } 
+        // } 
 
         stage("Helm chart creation") { 
             steps{  
@@ -83,13 +83,13 @@ pipeline{
             } 
         } 
 
-        stage("Helm Chart update") { 
-            steps{  
-                script{
-                    utils.updateGithubHelmChart()
-                }
-            } 
-        } 
+        // stage("Helm chart push") { 
+        //     steps{  
+        //         script{
+        //             utils.updateGithubHelmChart()
+        //         }
+        //     } 
+        // } 
 
     }
 }
