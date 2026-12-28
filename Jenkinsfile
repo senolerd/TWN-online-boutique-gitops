@@ -33,7 +33,7 @@ pipeline{
             steps{  
                 script{
                     echo "init for Boutique ${BOUTIQUE_BRANCH} has started" 
-                    utils = load "libs/utils.groovy"
+                    utils = load "libs/utils.groovy" // w/o def it become usable in post block too
                     utils.__init__()
                 }
             } 
@@ -92,4 +92,10 @@ pipeline{
         // } 
 
     }
+
+    // post{
+    //     always {
+    //         utils?.cleanUp()
+    //     }
+    // }
 }
