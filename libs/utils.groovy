@@ -99,6 +99,9 @@ def cveScan(){
         for (service in services.entrySet()) {
             String reportFile = "${service.value.repo}-${env.APP_VERSION}_cve_scan_result.${env.CVE_SCAN_REPORT_FORMAT}"
 
+            // Adding new property fo service object in services ".cveScanPasses". Sh block returns 1 if 
+            // scan find someting whick makes this property 'false', else it is true. 
+            // ToDo: Learn what to do those log files. They should be sent somewhere.
             services[service.key].cveScanPassed = sh( returnStatus: true, script:"""
                 podman run --rm \
                 --security-opt label=disable \
@@ -116,12 +119,16 @@ def cveScan(){
 
         def failed_scan_list = []
 
-        for (service in services.entrySet()){
-            if (!services[service.key].cveScanPassed){ 
+        echo "\n %%%%%%%%%%%%% Images not passed CVE scan with severity level are ${env.CVE_SEVERITY} "
+        for (service in services.entrySet()) {
+            if (!services[service.key].cveScanPassed) { 
                 failed_scan_list.add(service.key)
                 echo ">>> Image scan failed: ${service.value.imguri}"
             }
         }
+        echo "%%%%%%%%%%%%%"
+
+
 
         if (failed_scan_list.size() > 0 && !env.CVE_USE_VULNERABLE_IMAGE.toBoolean()) { 
             error("Pipeline is stopped because of failed CVE scan${failed_scan_list.size() > 1 ? 's.':'.'}")
@@ -133,14 +140,14 @@ def cveScan(){
                 *       THE BUILD WILL CONTINUE WITH VULNERABLE IMAGE${failed_scan_list.size() > 1 ? 'S.':'. '}          *
                 *                                                                *
                 ******************************************************************
-            """
+            """       
         }
-
 }
 
 def cleanUp(){
     for (service in services.entrySet()){
-        sh "podman rmi -i ${service.value.imguri}"        
+        sh "podman rmi -i ${service.value.imguri}"      
+          
     }
 }
 

@@ -66,13 +66,13 @@ pipeline{
             } 
         } 
 
-        // stage("Push images to ECR") { 
-        //     steps{  
-        //         script{
-        //             utils.pushImages()
-        //         }
-        //     } 
-        // } 
+        stage("Push images to ECR") { 
+            steps{  
+                script{
+                    utils.pushImages()
+                }
+            } 
+        } 
 
         stage("Helm chart creation") { 
             steps{  
@@ -83,19 +83,18 @@ pipeline{
             } 
         } 
 
-        // stage("Helm chart push") { 
-        //     steps{  
-        //         script{
-        //             utils.updateGithubHelmChart()
-        //         }
-        //     } 
-        // } 
+        stage("Helm chart push") { 
+            steps{  
+                script{
+                    utils.updateGithubHelmChart()
+                }
+            } 
+        } 
 
     }
-
-    // post{
-    //     always {
-    //         utils?.cleanUp()
-    //     }
-    // }
+    post{
+        always {
+            utils?.cleanUp()
+        }
+    }
 }
