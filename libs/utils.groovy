@@ -51,7 +51,6 @@ def buildImages(){
                     sed -i 's/^ARG BUILDPLATFORM.*/# &/' Dockerfile
                     sed -i 's/^ARG TARGETPLATFORM.*/# &/' Dockerfile 
                     podman build -t ${service.value.imguri} --label "SCM_VERSION=${BOUTIQUE_BRANCH}" . 
-                    podman image prune -f
                 """
         }
     }
@@ -146,7 +145,10 @@ def cveScan(){
 
 def cleanUp(){
     for (service in services.entrySet()){
-        sh "podman rmi -i ${service.value.imguri}"      
+        sh """
+            podman rmi -i ${service.value.imguri}
+            podman image prune -f
+        """      
           
     }
 }
