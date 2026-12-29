@@ -94,7 +94,9 @@ pipeline{
     }
     post{
         always {
-            utils?.cleanUp()
+            script{
+                utils?.cleanUp()
+            }
         }
     }
 }
