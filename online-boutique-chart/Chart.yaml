@@ -1,6 +1,0 @@
-apiVersion: v2
-name: online-boutique
-description: A Helm chart for Online Boutique Application
-type: application
-appVersion: "v0.10.8-09dd694-b10" 
-version: "v0.10.8-09dd694-b10" # see if it works out of convention namings

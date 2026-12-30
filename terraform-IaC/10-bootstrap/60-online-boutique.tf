@@ -28,7 +28,7 @@ resource "kubectl_manifest" "online_boutique_helm" {
       }
       source = {
         repoURL        = data.terraform_remote_state.infra.outputs.repo_url
-        path           = "${data.terraform_remote_state.infra.outputs.chart_name}-chart"
+        path           = "${data.terraform_remote_state.infra.outputs.chart_name}"
         targetRevision = data.terraform_remote_state.infra.outputs.repo_revision
       }
 

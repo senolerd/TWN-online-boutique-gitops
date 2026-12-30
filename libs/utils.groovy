@@ -13,8 +13,7 @@ services = [
 ]
 
 def __init__() {
-    // env.APP_VERSION = "${BOUTIQUE_BRANCH.replace('/','-')}-${GIT_COMMIT[0..6]}-b${BUILD_NUMBER}"
-    env.APP_VERSION = "${BOUTIQUE_BRANCH.replace('/','-')}-${GIT_COMMIT[0..6]}"
+    env.APP_VERSION = "${BOUTIQUE_BRANCH.replace('/','-')}-${GIT_COMMIT[0..6]}-b${BUILD_NUMBER}"
     env.CHART_VERSION = "${env.APP_VERSION}"
 
     // Setting dependent environment variables upon given AWS credentials
@@ -50,7 +49,7 @@ def buildImages(){
             sh  """
                     sed -i 's/^ARG BUILDPLATFORM.*/# &/' Dockerfile
                     sed -i 's/^ARG TARGETPLATFORM.*/# &/' Dockerfile 
-                    podman build -t ${service.value.imguri} --label "SCM_VERSION=${BOUTIQUE_BRANCH}" . 
+                    podman build -t ${service.value.imguri} --platform ${IMG_TARGET_PLATFORM} --label "SCM_VERSION=${BOUTIQUE_BRANCH}" . 
                 """
         }
     }
@@ -155,7 +154,7 @@ def cleanUp(){
 
 def helmChartCreate(){
     echo 'CREATING BOUTIQUE HELM CHART STRUCTURE'
-    env.CHART_DIR = "${CHART_NAME}-chart"
+    env.CHART_DIR = "${CHART_NAME}"
 
     sh """
         rm -rf ${env.CHART_DIR}

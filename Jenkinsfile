@@ -1,6 +1,7 @@
 def utils
 pipeline{
     agent any 
+    options { disableConcurrentBuilds() }
     environment{
         // Boutique Source
         BOUTIQUE_REPO = "https://github.com/GoogleCloudPlatform/microservices-demo.git"
@@ -25,7 +26,10 @@ pipeline{
         CVE_SCAN_ENABLED = true
         CVE_SEVERITY = "HIGH,CRITICAL" // "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
         CVE_SCAN_REPORT_FORMAT = "json"
-        CVE_USE_VULNERABLE_IMAGE = true // "true" for pipeline testing, "false" for normal operation
+        CVE_USE_VULNERABLE_IMAGE = false // !!! "true" for pipeline testing, "false" for normal operation !!!
+
+        // Container image settings
+        IMG_TARGET_PLATFORM = 'linux/amd64' // 'linux/arm64'
     }
 
     stages{
