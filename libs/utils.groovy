@@ -12,23 +12,34 @@ services = [
     // shoppingassistantservice:[repo: "shoppingassistantservice", srcDir: "shoppingassistantservice", port: 8080, rep: 1] Asking google's alloydb (postgre)
 ]
 
-def downloadSource(branch){
+def __init__() {
+    env.APP_VERSION = "${BOUTIQUE_BRANCH.replace('/','-')}-${GIT_COMMIT[0..6]}-b${BUILD_NUMBER}"
+    env.CHART_VERSION = "${env.APP_VERSION}"
+
+    // Setting dependent environment variables upon given AWS credentials
+    withCredentials([usernamePassword(credentialsId: 'aws_devops_cred', passwordVariable: 'AWS_SECRET_ACCESS_KEY', usernameVariable: 'AWS_ACCESS_KEY_ID')]) {
+        env.AWS_USER_ID = sh(script:'aws sts get-caller-identity --query "Account" --output text', returnStdout: true).trim()
+        env.ECR_REGISTRY = "${AWS_USER_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+    }
+
+    // Apply image uri to service object 
+    for (service in services.entrySet()){
+        services[service.key].imguri = "${env.ECR_REGISTRY}/${service.value.repo}:${env.APP_VERSION}"
+    }
+}
+
+def pullProjectSource(){
   // A fresh start
-    sh"""
+    sh'''
         rm -rf microservices-demo
-        git clone --depth 1 --branch $branch ${env.BOUTIQUE_REPO}
-    """
-    env.BOUTIQUE_SCR_DIR = "microservices-demo/src"
+        git clone --depth 1 --branch ${BOUTIQUE_BRANCH}  ${BOUTIQUE_REPO}
+    '''
 }
 
 def buildImages(){
     ecrLogin()
     
-    env.APP_VERSION = "${BOUTIQUE_BRANCH.replace('/','-')}-${GIT_COMMIT[0..6]}-b${BUILD_NUMBER}"
-
     for (service in services.entrySet()){
-        services[service.key].imguri = "${ECR_REGISTER}/${service.value.repo}:${env.APP_VERSION}"
-
         dir("${WORKSPACE}/microservices-demo/src/$service.value.srcDir"){
 
             // small fixes per APIs if needed
@@ -37,8 +48,8 @@ def buildImages(){
             // comment out party ruiner arg
             sh  """
                     sed -i 's/^ARG BUILDPLATFORM.*/# &/' Dockerfile
-                    podman build -t ${service.value.imguri} --label "SCM_VERSION=${BOUTIQUE_BRANCH}" . 
-                    podman image prune -f
+                    sed -i 's/^ARG TARGETPLATFORM.*/# &/' Dockerfile 
+                    podman build -t ${service.value.imguri} --platform ${IMG_TARGET_PLATFORM} --label "SCM_VERSION=${BOUTIQUE_BRANCH}" . 
                 """
         }
     }
@@ -52,11 +63,9 @@ def _minorPatches(service){
 }
 
 def ecrLogin(){
-    // "env.AWS_USER_ID" and "env.ECR_REGISTER" are defined here, too with registry login
     echo "ecrLogin"
     withCredentials([usernamePassword(credentialsId: 'aws_devops_cred', passwordVariable: 'AWS_SECRET_ACCESS_KEY', usernameVariable: 'AWS_ACCESS_KEY_ID')]) {
-        env.AWS_USER_ID = sh(script:'aws sts get-caller-identity --query "Account" --output text', returnStdout: true).trim()
-        env.ECR_REGISTER = "${AWS_USER_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+        // env.AWS_USER_ID = sh(script:'aws sts get-caller-identity --query "Account" --output text', returnStdout: true).trim()
         echo "CALLER ID: $AWS_USER_ID"
         sh '''
             aws ecr get-login-password \
@@ -73,7 +82,7 @@ def pushImages(){
             if (isRepoExist != 0){
                 sh "aws ecr create-repository --repository-name ${service.value.repo} --region ${AWS_REGION}  > /dev/null 2>&1"
             }
-    
+
             sh """
               podman push $service.value.imguri
               podman image rm $service.value.imguri
@@ -82,22 +91,84 @@ def pushImages(){
     }
 }
 
-def helmChartCreate(){
+def cveScan(){
+        sh 'rm -rf *cve_scan_result.json'
 
-    def isChartExist = sh(script: "stat ${BOUTIQUE_HELM_CHART_NAME} > /dev/null 2>&1", returnStatus: true)
+        for (service in services.entrySet()) {
+            String reportFile = "${service.value.repo}-${env.APP_VERSION}_cve_scan_result.${env.CVE_SCAN_REPORT_FORMAT}"
 
-    echo 'CREATING HELM CHART'
-    sh "rm -rf  ${BOUTIQUE_HELM_CHART_NAME}"
-    sh "helm create ${BOUTIQUE_HELM_CHART_NAME}"
-    // Cleaning the new chart
-    dir(env.BOUTIQUE_HELM_CHART_NAME) {
+            // Adding new property fo service object in services ".cveScanPasses". Sh block returns 1 if 
+            // scan find someting whick makes this property 'false', else it is true. 
+            // ToDo: Learn what to do those log files. They should be sent somewhere.
+            services[service.key].cveScanPassed = sh( returnStatus: true, script:"""
+                podman run --rm \
+                --security-opt label=disable \
+                -v /run/user/\$(id -u)/podman/podman.sock:/run/podman/podman.sock \
+                -v trivy-cache:/root/.cache \
+                docker.io/aquasec/trivy:latest image \
+                --image-src podman --format ${env.CVE_SCAN_REPORT_FORMAT} \
+                --podman-host /run/podman/podman.sock \
+                --severity ${env.CVE_SEVERITY} --exit-code 1 --ignore-unfixed \
+                ${service.value.imguri} > ${reportFile}
+            """) == 0
+
+            archiveArtifacts artifacts: reportFile, allowEmptyArchive: true
+        }
+
+        def failed_scan_list = []
+
+        echo "\n %%%%%%%%%%%%% Images not passed CVE scan with severity level are ${env.CVE_SEVERITY} "
+        for (service in services.entrySet()) {
+            if (!services[service.key].cveScanPassed) { 
+                failed_scan_list.add(service.key)
+                echo ">>> Image scan failed: ${service.value.imguri}"
+            }
+        }
+        echo "%%%%%%%%%%%%%"
+
+
+
+        if (failed_scan_list.size() > 0 && !env.CVE_USE_VULNERABLE_IMAGE.toBoolean()) { 
+            error("Pipeline is stopped because of failed CVE scan${failed_scan_list.size() > 1 ? 's.':'.'}")
+        } else if (failed_scan_list.size() > 0 && env.CVE_USE_VULNERABLE_IMAGE.toBoolean()) {
+            echo """
+                ******************************************************************
+                *                                                                *
+                *                     !!!! CAUTION  !!!!                         *
+                *       THE BUILD WILL CONTINUE WITH VULNERABLE IMAGE${failed_scan_list.size() > 1 ? 'S.':'. '}          *
+                *                                                                *
+                ******************************************************************
+            """       
+        }
+}
+
+def cleanUp(){
+    for (service in services.entrySet()){
         sh """
-            rm -rf templates/*
-            echo "" > values.yaml
-        """
+            podman rmi -i ${service.value.imguri}
+            podman image prune -f
+        """      
+          
+    }
+}
+
+def helmChartCreate(){
+    echo 'CREATING BOUTIQUE HELM CHART STRUCTURE'
+    env.CHART_DIR = "${CHART_NAME}"
+
+    sh """
+        rm -rf ${env.CHART_DIR}
+        mkdir -p ${env.CHART_DIR}
+    """
+    sh "helm create ${CHART_DIR}"
+
+    // Cleaning the new chart
+    dir("${env.CHART_DIR}") {
         // Create new Chart.yaml
+        sh 'rm -rf values.yaml templates/*'
+
         _createHelmChartYaml(env.APP_VERSION)
-        
+
         // Creating templates and values.yaml per service
         for (service in services.entrySet()){ 
             _addServiceVarToValuesYaml(service.value)
@@ -114,259 +185,243 @@ def helmChartCreate(){
 }
 
 def _addServiceVarToValuesYaml(Map service){
-    // Modifying values.yaml
-    sh """
-        cat <<- EOF >> values.yaml
-        # ${service.repo} variables
-        ${service.repo}:
-            name: ${service.repo}
-            port: ${service.port}
-            imguri: ${service.imguri}
-            replica: ${service.rep}
+    String valueFile = "values.yaml"
+    def existingValues = fileExists(valueFile) ? readFile(valueFile) : ''
 
-        EOF
-    """.stripIndent()
+    writeFile(
+      file: valueFile, 
+      text: existingValues + """\
+          # ${service.repo} variables
+          ${service.repo}:
+              name: ${service.repo}
+              port: ${service.port}
+              imguri: ${service.imguri}
+              replica: ${service.rep}
+          """.stripIndent(), 
+      encoding: 'UTF-8'
+    )
 }
 
 def _addDeploymentAndServiceTemplate(Map service){
-    // Creating microservice deployment and service manifest templates
-    sh """
-        cat <<- EOF >> templates/${service.repo}.yaml
-        apiVersion: apps/v1
-        kind: Deployment
-        metadata:
-          name: "${service.repo}-deployment"
-          labels:
-            app: "${service.repo}"
-        spec:
-          replicas: {{ .Values.${service.repo}.replica }}
-          selector:
-            matchLabels:
-              app: "${service.repo}"
-          template:
+    writeFile(
+      file: "templates/${service.repo}.yaml", 
+      text: """\
+            apiVersion: apps/v1
+            kind: Deployment
             metadata:
-              labels:
-                app: "${service.repo}"
+                name: "${service.repo}-deployment"
+                labels:
+                    app: "${service.repo}"
             spec:
-              containers:
-              - name: "${service.repo}"
-                image: "{{ .Values.${service.repo}.imguri }}"
+                replicas: {{ .Values.${service.repo}.replica }}
+                selector:
+                    matchLabels:
+                        app: "${service.repo}"
+                template:
+                    metadata:
+                        labels:
+                            app: "${service.repo}"
+                    spec:
+                        containers:
+                        - name: "${service.repo}"
+                          image: "{{ .Values.${service.repo}.imguri }}"
+                          ports:
+                          - containerPort: {{ .Values.${service.repo}.port }}
+                          env:
+                          - name: PORT
+                            value: "{{ .Values.${service.repo}.port }}"
+                          - name: AD_SERVICE_ADDR
+                            value: "{{ .Values.adservice.name }}:{{ .Values.adservice.port }}"
+                          - name: CART_SERVICE_ADDR
+                            value: "{{ .Values.cartservice.name }}:{{ .Values.cartservice.port }}"
+                          - name: CHECKOUT_SERVICE_ADDR
+                            value: "{{ .Values.checkoutservice.name }}:{{ .Values.checkoutservice.port }}"
+                          - name: CURRENCY_SERVICE_ADDR
+                            value: "{{ .Values.currencyservice.name }}:{{ .Values.currencyservice.port }}"
+                          - name: EMAIL_SERVICE_ADDR
+                            value: "{{ .Values.emailservice.name }}:{{ .Values.emailservice.port }}"
+                          - name: FRONTEND_SERVICE_ADDR
+                            value: "{{ .Values.frontend.name }}:{{ .Values.frontend.port }}"
+                          - name: PAYMENT_SERVICE_ADDR
+                            value: "{{ .Values.paymentservice.name }}:{{ .Values.paymentservice.port }}"
+                          - name: PRODUCT_CATALOG_SERVICE_ADDR
+                            value: "{{ .Values.productcatalogservice.name }}:{{ .Values.productcatalogservice.port }}" 
+                          - name: RECOMMENDATION_SERVICE_ADDR
+                            value: "{{ .Values.recommendationservice.name }}:{{ .Values.recommendationservice.port }}" 
+                          - name: SHIPPING_SERVICE_ADDR
+                            value: "{{ .Values.shippingservice.name }}:{{ .Values.shippingservice.port }}" 
+                          - name: SHOPPING_ASSISTANT_SERVICE_ADDR
+                            value: "null"                        
+                          - name: REDIS_ADDR
+                            value: "redis-cart:6379"
+                          - name: ENV_PLATFORM
+                            value: "aws"
+                          - name: ENABLE_SHOPPING_ASSISTANT
+                            value: "false"
+                          - name: DISABLE_PROFILER
+                            value: "1"
+                          - name: DISABLE_TRACING
+                            value: "1"
+                          - name: DISABLE_DEBUGGER
+                            value: "1"
+                          - name: REGION
+                            value: "us-east-1"
+                          - name: PROJECT_ID
+                            value: "hello1"
+                          - name: GCP_PROJECT
+                            value: "hello2"
+                          - name: GOOGLE_CLOUD_PROJECT
+                            value: "hello3"
+            ---
+            apiVersion: v1
+            kind: Service
+            metadata:
+                name: "${service.repo}"
+            spec:
+                selector:
+                    app: "${service.repo}"
                 ports:
-                - containerPort: {{ .Values.${service.repo}.port }}
-                env:
-                - name: PORT
-                  value: "{{ .Values.${service.repo}.port }}"
-                - name: AD_SERVICE_ADDR
-                  value: "{{ .Values.adservice.name }}:{{ .Values.adservice.port }}"
-                - name: CART_SERVICE_ADDR
-                  value: "{{ .Values.cartservice.name }}:{{ .Values.cartservice.port }}"
-                - name: CHECKOUT_SERVICE_ADDR
-                  value: "{{ .Values.checkoutservice.name }}:{{ .Values.checkoutservice.port }}"
-                - name: CURRENCY_SERVICE_ADDR
-                  value: "{{ .Values.currencyservice.name }}:{{ .Values.currencyservice.port }}"
-                - name: EMAIL_SERVICE_ADDR
-                  value: "{{ .Values.emailservice.name }}:{{ .Values.emailservice.port }}"
-                - name: FRONTEND_SERVICE_ADDR
-                  value: "{{ .Values.frontend.name }}:{{ .Values.frontend.port }}"
-                - name: PAYMENT_SERVICE_ADDR
-                  value: "{{ .Values.paymentservice.name }}:{{ .Values.paymentservice.port }}"
-                - name: PRODUCT_CATALOG_SERVICE_ADDR
-                  value: "{{ .Values.productcatalogservice.name }}:{{ .Values.productcatalogservice.port }}" 
-                - name: RECOMMENDATION_SERVICE_ADDR
-                  value: "{{ .Values.recommendationservice.name }}:{{ .Values.recommendationservice.port }}" 
-                - name: SHIPPING_SERVICE_ADDR
-                  value: "{{ .Values.shippingservice.name }}:{{ .Values.shippingservice.port }}" 
-                - name: SHOPPING_ASSISTANT_SERVICE_ADDR
-                  value: "null"                        
-                - name: REDIS_ADDR
-                  value: "redis-cart:6379"
-                - name: ENV_PLATFORM
-                  value: "aws"
-                - name: ENABLE_SHOPPING_ASSISTANT
-                  value: "false"
-                - name: DISABLE_PROFILER
-                  value: "1"
-                - name: DISABLE_TRACING
-                  value: "1"
-                - name: DISABLE_DEBUGGER
-                  value: "1"
-                - name: REGION
-                  value: "us-east-1"
-                - name: PROJECT_ID
-                  value: "hello1"
-                - name: GCP_PROJECT
-                  value: "hello2"
-                - name: GOOGLE_CLOUD_PROJECT
-                  value: "hello3"
-        ---
-        apiVersion: v1
-        kind: Service
-        metadata:
-          name: "${service.repo}"
-        spec:
-          selector:
-            app: "${service.repo}"
-          ports:
-          - protocol: TCP
-            port: {{ .Values.${service.repo}.port }}
-            targetPort: {{ .Values.${service.repo}.port }}
-        EOF
-    """.stripIndent()
+                - protocol: TCP
+                  port: {{ .Values.${service.repo}.port }}
+                  targetPort: {{ .Values.${service.repo}.port }}
+            """.stripIndent(), 
+      encoding: 'UTF-8'
+    )
 }
 
 def _createHelmChartYaml(appver){
-    sh """
-        cat <<- EOF > Chart.yaml
-        apiVersion: v2
-        name: boutique-helm
-        description: A Helm chart for Kubernetes
-        type: application
-        version: "${env.BOUTIQUE_HELM_CHART_VER}+${env.APP_VERSION}"
-        appVersion: "${env.APP_VERSION}"
-        EOF
-    """.stripIndent()
+    writeFile(
+        file: 'Chart.yaml', 
+        text: """\
+            apiVersion: v2
+            name: ${CHART_NAME}
+            description: A Helm chart for Online Boutique Application
+            type: application
+            appVersion: "${env.APP_VERSION}" 
+            version: "${env.APP_VERSION}" # see if it works out of convention namings
+            """.stripIndent(), 
+        encoding: 'UTF-8'
+    )
 }
 
 def _addTargetGroupConfig(){
-    sh """
-    cat <<- EOF >> templates/targetGroupConfig.yaml
-    apiVersion: "gateway.k8s.aws/v1beta1"
-    kind: TargetGroupConfiguration
-    metadata:
-        name: "frontend-tgc"
-        annotations: 
-            "argocd.argoproj.io/sync-wave": "10" 
-    spec:
-        targetReference:
-            name: "frontend"
-        defaultConfiguration:
-            targetType: "ip"     
-            healthCheckConfig:
-                healthCheckPath: "/_healthz" 
-    EOF
-    """.stripIndent()
+    writeFile(
+        file: 'templates/targetGroupConfig.yaml', 
+        text: """\
+            apiVersion: "gateway.k8s.aws/v1beta1"
+            kind: TargetGroupConfiguration
+            metadata:
+                name: "frontend-tgc"
+                annotations: 
+                    "argocd.argoproj.io/sync-wave": "10" 
+            spec:
+                targetReference:
+                    name: "frontend"
+                defaultConfiguration:
+                    targetType: "ip"     
+                    healthCheckConfig:
+                        healthCheckPath: "/_healthz" 
+            """.stripIndent(), 
+        encoding: 'UTF-8'
+    )
 }
 
 def _addHttpRoute(){
-    sh """
-    cat <<- EOF >> templates/httproute.yaml
-    apiVersion: "gateway.networking.k8s.io/v1"
-    kind: HTTPRoute
-    metadata:
-        name: "boutique-httproute"
-        annotations: 
-            "argocd.argoproj.io/sync-wave": "20" 
-    spec:
-        hostnames: 
-            - "boutique.${env.AWS_ROUTE53_DOMAIN}"
-        parentRefs: 
-            - group: "gateway.networking.k8s.io"
-              kind : "Gateway"
-              name : "${env.K8S_GATEWAY}"
-              namespace: "gateway-system"
-        rules: 
-        - matches: 
-          - path: 
-              type: "PathPrefix"
-              value: "/" 
-          backendRefs:
-          - name: frontend
-            port: 8080
-            group: ""
-            kind: "Service"
-            weight: 1
-    EOF
-    """.stripIndent()
+    writeFile(
+        file: 'templates/httproute.yaml', 
+        text: """\
+            apiVersion: "gateway.networking.k8s.io/v1"
+            kind: HTTPRoute
+            metadata:
+                name: "boutique-httproute"
+                annotations: 
+                    "argocd.argoproj.io/sync-wave": "20" 
+            spec:
+                hostnames: 
+                    - "boutique.${env.AWS_ROUTE53_DOMAIN}"
+                parentRefs: 
+                    - group: "gateway.networking.k8s.io"
+                      kind : "Gateway"
+                      name : "${env.K8S_GATEWAY}"
+                      namespace: "kube-system"
+                rules: 
+                - matches: 
+                    - path: 
+                        type: "PathPrefix"
+                        value: "/" 
+                  backendRefs:
+                    - name: frontend
+                      port: 8080
+                      group: ""
+                      kind: "Service"
+                      weight: 1
+            """.stripIndent(), 
+        encoding: 'UTF-8'
+    )
 }
 
 def _addRedis(){
-
-    sh """
-    cat << EOF > templates/redis-cart.yaml
-    apiVersion: apps/v1
-    kind: Deployment
-    metadata:
-        name: "redis-cart-deployment"
-        labels:
-            app: "redis-cart"
-    spec:
-        replicas: 1
-        selector:
-            matchLabels:
-                app: "redis-cart"
-        template:
+    writeFile(
+        file: 'templates/redis-cart.yaml', 
+        text: """\
+            apiVersion: apps/v1
+            kind: Deployment
             metadata:
+                name: "redis-cart-deployment"
                 labels:
                     app: "redis-cart"
             spec:
-                containers:
-                - name: "redis-cart"
-                  image: "docker.io/redis:latest"
-                  ports:
-                  - containerPort: 6379
-    ---
-    apiVersion: v1
-    kind: Service
-    metadata:
-        name: "redis-cart"
-    spec:
-        selector:
-            app: "redis-cart"
-        ports:
-        - protocol: TCP
-          port: 6379
-          targetPort: 6379
-    EOF
-    """.stripIndent()
+                replicas: 1
+                selector:
+                    matchLabels:
+                        app: "redis-cart"
+                template:
+                    metadata:
+                        labels:
+                            app: "redis-cart"
+                    spec:
+                        containers:
+                        - name: "redis-cart"
+                          image: "docker.io/redis:latest"
+                          ports:
+                          - containerPort: 6379
+            ---
+            apiVersion: v1
+            kind: Service
+            metadata:
+                name: "redis-cart"
+            spec:
+                selector:
+                    app: "redis-cart"
+                ports:
+                - protocol: TCP
+                  targetPort: 6379
+                  port: 6379
+            """.stripIndent(), 
+        encoding: 'UTF-8'
+    )
 }
 
 def helmChartLinting(){
-  sh "helm lint boutique-helm"
+  sh 'helm lint ${CHART_DIR}'
 }
 
-def cveScan(){
+boolean _isEcrRepoExist(String repoName) {  
+    String result = sh(script: """
+        set +e
+        output=\$(aws ecr describe-repositories --region ${env.AWS_REGION} --repository-names $repoName 2>&1)
+        status=\$?
+        set -e
 
-    for (service in services.entrySet()){
-        String reportFile = "${service.value.repo}-${env.APP_VERSION}_cve_scan_result.${env.CVE_SCAN_REPORT_FORMAT}"
+        if [ \$status -eq 0 ]; then 
+            echo 'true'
+        else 
+            echo 'false'
+        fi
 
-        services[service.key].cveScanPassed = sh( returnStatus: true, script:"""
-            podman run --rm \
-            --security-opt label=disable \
-            -v /run/user/\$(id -u)/podman/podman.sock:/run/podman/podman.sock \
-            -v trivy-cache:/root/.cache \
-            docker.io/aquasec/trivy:latest image \
-            --image-src podman --format ${env.CVE_SCAN_REPORT_FORMAT} \
-            --podman-host /run/podman/podman.sock \
-            --severity ${env.CVE_SEVERITY} --exit-code 1 --ignore-unfixed \
-            ${service.value.imguri} > ${reportFile}
-        """) == 0
-
-        archiveArtifacts artifacts: reportFile, allowEmptyArchive: true
-    }
-
-    def failed_scan_list = []
-
-    for (service in services.entrySet()){
-        if (!services[service.key].cveScanPassed){ 
-            failed_scan_list.add(service.key)
-            echo ">>> Image scan failed: ${service.value.imguri}"
-        }
-    }
-
-    if ( failed_scan_list.size() > 0 && !env.CVE_USE_VULNERABLE_IMAGE.toBoolean() ) { 
-        error("Pipeline is stopped because of failed CVE scan${failed_scan_list.size() > 1 ? 's.':'.'}")
-    }
-
-    if ( env.CVE_USE_VULNERABLE_IMAGE.toBoolean()) {
-        echo """
-            ******************************************************************
-            *                                                                *
-            *                     !!!! CAUTION  !!!!                         *
-            *       THE BUILD IS CONTINUE WITH VULNERABLE IMAGE${failed_scan_list.size() > 1 ? 'S.':'. '}            *
-            *                                                                *
-            ******************************************************************
-        """
-    }
+    """, returnStdout: true).trim()
+    echo "FINAL: ${result.toBoolean()}"
+    return result.toBoolean()
 }
 
 def updateGithubHelmChart(){

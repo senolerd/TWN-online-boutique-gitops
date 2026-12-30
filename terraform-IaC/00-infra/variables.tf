@@ -21,13 +21,24 @@ variable "instance_types" {
   type = map(list(string))
 }
 
-variable "argocd-dir" {
-  description = "ArgoCD apps yaml file landing directory created at platform module"
-  type = string
-}
-
 variable "hosted_zone_name" {
   description = "Domain name that hosted from AWS account holder"
   type = string
   default = "did-you-forgot-to-change-me.com"
+}
+
+// Those variables below are for 10-bootstrap layer. I put them here for practicality purpose.
+variable "repo_url" {
+  type = string
+  description = "Git Repo address for helm chart"
+}
+
+variable "chart_name" {
+  type = string
+  description = "Chart directory path for helm chart"
+}
+
+variable "repo_revision" {
+  type = string
+  description = "Git Repo branch at the address of repourl for helm chart"
 }

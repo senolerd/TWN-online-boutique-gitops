@@ -30,10 +30,18 @@ output "eks_cluster_region" {
   value = module.eks.eks_cluster_region
 }
 
-output "argocd-dir" {
-  value = var.argocd-dir
-}
-
 output "hosted_zone_name" {
   value = var.hosted_zone_name
+}
+
+output "repo_url" {
+  value = var.repo_url
+}
+
+output "chart_name" {
+  value = var.chart_name
+}
+
+output "repo_revision" {
+  value = var.repo_revision
 }

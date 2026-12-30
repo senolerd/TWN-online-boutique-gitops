@@ -1,13 +1,15 @@
 def utils
 pipeline{
     agent any 
+    options { disableConcurrentBuilds() }
     environment{
         // Boutique Source
         BOUTIQUE_REPO = "https://github.com/GoogleCloudPlatform/microservices-demo.git"
-        BOUTIQUE_BRANCH = "release/v0.10.7"
-        BOUTIQUE_HELM_CHART_NAME = "boutique-helm"
-        BOUTIQUE_HELM_CHART_VER = "0.1.1"
-
+        BOUTIQUE_BRANCH = "v0.10.8"
+        
+        // Helm chart (should match with the variable in terraform)
+        CHART_NAME = "online-boutique"
+        
         // AWS
         AWS_CRED_ID = "aws_devops_cred" //
         AWS_REGION = "us-east-1"
@@ -18,20 +20,25 @@ pipeline{
         CI_BOT_GITHUB_CRED = 'git-pat-twn-online-boutique-gitops' // Username/Password kind of credential w/ GitHub' Username/PAT 
         CI_BOT_USERNAME = "Alfred Pennyworth"
         CI_BOT_EMAIL = "alfred_pennyworth@wayneenterprises.com"
-        CI_BOT_COMMIT_SIGN = "[skip ci]"
+        CI_BOT_COMMIT_SIGN = "[skip ci]" // (?s).*\[skip ci\].*
 
         // Trivy CVE scanner
-        CVE_SCAN_ENABLED = false
+        CVE_SCAN_ENABLED = true
         CVE_SEVERITY = "HIGH,CRITICAL" // "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
         CVE_SCAN_REPORT_FORMAT = "json"
-        CVE_USE_VULNERABLE_IMAGE = false // "true" for pipeline testing, "false" for normal operation
+        CVE_USE_VULNERABLE_IMAGE = false // !!! "true" for pipeline testing, "false" for normal operation !!!
+
+        // Container image settings
+        IMG_TARGET_PLATFORM = 'linux/amd64' // 'linux/arm64'
     }
+
     stages{
         stage("init") { 
             steps{  
                 script{
                     echo "init for Boutique ${BOUTIQUE_BRANCH} has started" 
-                    utils = load "libs/utils.groovy"
+                    utils = load "libs/utils.groovy" // w/o def it become usable in post block too
+                    utils.__init__()
                 }
             } 
         }
@@ -39,7 +46,7 @@ pipeline{
         stage("Download Source") { 
             steps{
                 script{
-                    utils.(BOUTIQUE_BRANCH)
+                    utils.pullProjectSource()
                 }
             } 
         } 
@@ -71,17 +78,16 @@ pipeline{
             } 
         } 
 
-        stage("Helm chart creating") { 
+        stage("Helm chart creation") { 
             steps{  
                 script{
                     utils.helmChartCreate() // creates new chart
                     utils.helmChartLinting() // new chart linting
-                    
                 }
             } 
         } 
 
-        stage("Helm Chart Version Bump Up") { 
+        stage("Helm chart push") { 
             steps{  
                 script{
                     utils.updateGithubHelmChart()
@@ -89,5 +95,12 @@ pipeline{
             } 
         } 
 
+    }
+    post{
+        always {
+            script{
+                utils?.cleanUp()
+            }
+        }
     }
 }

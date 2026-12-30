@@ -1,6 +1,8 @@
 microservices-demo
-.terraform
+.terraform*
+.terraform.*
 terraform.tfstate
 terraform.tfstate.backup
 .DS_Store
 *cve_scan_result.json
+eks-kubeconfig
